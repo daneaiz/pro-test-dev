@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F1115" />
+  <title>UAT Collaborator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23E8EAED'/%3E%3Cpath d='M30 50l15 15 25-30' stroke='%230F1115' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400..700,0..1,0&display=block" rel="stylesheet" />
+  <script>
+    // Apply the saved theme before anything draws (Options → Appearance). Default: dark.
+    (function () {
+      var m = 'dark';
+      try { m = localStorage.getItem('uat-pro-theme') || 'dark'; } catch (e) {}
+      var light = m === 'light' || (m === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+    })();
+  </script>
+  <style id="app-base-css">
+    /* Theme colours (dark default, light via Options → Appearance). Every Tailwind colour reads these.
+       Every colour family is kept to three shades per theme: text, solid (dots, buttons) and deep/pale (borders, tints);
+       fainter backgrounds are these at lower opacity. */
+    :root {
+      --gray-50: 245 246 247;
+      --gray-100: 232 234 237;
+      --gray-200: 211 215 220;
+      --gray-300: 185 191 199;
+      --gray-400: 160 167 178;
+      --gray-500: 110 118 130;
+      --gray-600: 74 81 92;
+      --gray-700: 53 59 70;
+      --gray-800: 37 42 50;
+      --gray-900: 23 26 32;
+      --gray-950: 15 17 21;
+      --ink-50: 250 250 251;
+      --ink-100: 245 246 247;
+      --ink-200: 238 240 242;
+      --ink-300: 221 225 230;
+      --ink-400: 201 206 214;
+      --ink-500: 110 118 130;
+      --ink-600: 58 65 77;
+      --ink-700: 46 52 62;
+      --ink-800: 38 43 51;
+      --ink-900: 31 35 42;
+      --ink-950: 23 26 32;
+      --pass-50: 111 219 162;
+      --pass-100: 111 219 162;
+      --pass-200: 111 219 162;
+      --pass-300: 111 219 162;
+      --pass-400: 111 219 162;
+      --pass-500: 45 174 110;
+      --pass-600: 45 174 110;
+      --pass-700: 29 90 60;
+      --pass-800: 29 90 60;
+      --pass-900: 29 90 60;
+      --pass-950: 29 90 60;
+      --fail-50: 255 143 143;
+      --fail-100: 255 143 143;
+      --fail-200: 255 143 143;
+      --fail-300: 255 143 143;
+      --fail-400: 255 143 143;
+      --fail-500: 240 93 93;
+      --fail-600: 240 93 93;
+      --fail-700: 110 36 36;
+      --fail-800: 110 36 36;
+      --fail-900: 110 36 36;
+      --fail-950: 110 36 36;
+      --blocked-50: 248 196 111;
+      --blocked-100: 248 196 111;
+      --blocked-200: 248 196 111;
+      --blocked-300: 248 196 111;
+      --blocked-400: 248 196 111;
+      --blocked-500: 242 169 59;
+      --blocked-600: 242 169 59;
+      --blocked-700: 107 68 16;
+      --blocked-800: 107 68 16;
+      --blocked-900: 107 68 16;
+      --blocked-950: 107 68 16;
+      --review-50: 198 179 255;
+      --review-100: 198 179 255;
+      --review-200: 198 179 255;
+      --review-300: 198 179 255;
+      --review-400: 198 179 255;
+      --review-500: 155 126 240;
+      --review-600: 155 126 240;
+      --review-700: 69 54 127;
+      --review-800: 69 54 127;
+      --review-900: 69 54 127;
+      --review-950: 69 54 127;
+      --retest-50: 147 198 255;
+      --retest-100: 147 198 255;
+      --retest-200: 147 198 255;
+      --retest-300: 147 198 255;
+      --retest-400: 147 198 255;
+      --retest-500: 59 143 234;
+      --retest-600: 59 143 234;
+      --retest-700: 31 68 114;
+      --retest-800: 31 68 114;
+      --retest-900: 31 68 114;
+      --retest-950: 31 68 114;
+      --wip-50: 253 186 116;
+      --wip-100: 253 186 116;
+      --wip-200: 253 186 116;
+      --wip-300: 253 186 116;
+      --wip-400: 253 186 116;
+      --wip-500: 234 88 12;
+      --wip-600: 234 88 12;
+      --wip-700: 107 42 12;
+      --wip-800: 107 42 12;
+      --wip-900: 107 42 12;
+      --wip-950: 107 42 12;
+      --chip-50: 216 180 254;
+      --chip-100: 216 180 254;
+      --chip-200: 216 180 254;
+      --chip-300: 216 180 254;
+      --chip-400: 216 180 254;
+      --chip-500: 192 132 252;
+      --chip-600: 192 132 252;
+      --chip-700: 75 31 122;
+      --chip-800: 75 31 122;
+      --chip-900: 75 31 122;
+      --chip-950: 75 31 122;
+      --pri-50: 250 250 251;
+      --pri-100: 245 246 247;
+      --pri-200: 238 240 242;
+      --pri-300: 221 225 230;
+      --pri-400: 201 206 214;
+      --pri-500: 255 255 255;
+      --pri-600: 232 234 237;
+      --pri-700: 46 52 62;
+      --pri-800: 38 43 51;
+      --pri-900: 31 35 42;
+      --pri-950: 23 26 32;
+      color-scheme: dark;
+    }
+    :root[data-theme="light"] {
+      --gray-50: 11 13 16;
+      --gray-100: 21 24 29;
+      --gray-200: 42 47 54;
+      --gray-300: 63 70 80;
+      --gray-400: 89 97 109;
+      --gray-500: 124 132 143;
+      --gray-600: 167 174 184;
+      --gray-700: 203 208 216;
+      --gray-800: 226 229 234;
+      --gray-900: 255 255 255;
+      --gray-950: 244 245 247;
+      --ink-50: 11 13 16;
+      --ink-100: 21 24 29;
+      --ink-200: 42 47 54;
+      --ink-300: 63 70 80;
+      --ink-400: 89 97 109;
+      --ink-500: 124 132 143;
+      --ink-600: 167 174 184;
+      --ink-700: 203 208 216;
+      --ink-800: 226 229 234;
+      --ink-900: 255 255 255;
+      --ink-950: 244 245 247;
+      --pri-50: 11 13 16;
+      --pri-100: 21 24 29;
+      --pri-200: 42 47 54;
+      --pri-300: 63 70 80;
+      --pri-400: 89 97 109;
+      --pri-500: 42 47 54;
+      --pri-600: 21 24 29;
+      --pri-700: 203 208 216;
+      --pri-800: 226 229 234;
+      --pri-900: 255 255 255;
+      --pri-950: 244 245 247;
+      --pass-50: 26 122 74;
+      --pass-100: 26 122 74;
+      --pass-200: 26 122 74;
+      --pass-300: 26 122 74;
+      --pass-400: 26 122 74;
+      --pass-500: 33 157 95;
+      --pass-600: 33 157 95;
+      --pass-700: 212 242 225;
+      --pass-800: 212 242 225;
+      --pass-900: 212 242 225;
+      --pass-950: 212 242 225;
+      --fail-50: 180 44 44;
+      --fail-100: 180 44 44;
+      --fail-200: 180 44 44;
+      --fail-300: 180 44 44;
+      --fail-400: 180 44 44;
+      --fail-500: 217 59 59;
+      --fail-600: 217 59 59;
+      --fail-700: 246 208 208;
+      --fail-800: 246 208 208;
+      --fail-900: 246 208 208;
+      --fail-950: 246 208 208;
+      --blocked-50: 154 95 5;
+      --blocked-100: 154 95 5;
+      --blocked-200: 154 95 5;
+      --blocked-300: 154 95 5;
+      --blocked-400: 154 95 5;
+      --blocked-500: 217 138 16;
+      --blocked-600: 217 138 16;
+      --blocked-700: 251 230 194;
+      --blocked-800: 251 230 194;
+      --blocked-900: 251 230 194;
+      --blocked-950: 251 230 194;
+      --review-50: 86 54 191;
+      --review-100: 86 54 191;
+      --review-200: 86 54 191;
+      --review-300: 86 54 191;
+      --review-400: 86 54 191;
+      --review-500: 124 92 224;
+      --review-600: 124 92 224;
+      --review-700: 230 222 253;
+      --review-800: 230 222 253;
+      --review-900: 230 222 253;
+      --review-950: 230 222 253;
+      --retest-50: 26 95 180;
+      --retest-100: 26 95 180;
+      --retest-200: 26 95 180;
+      --retest-300: 26 95 180;
+      --retest-400: 26 95 180;
+      --retest-500: 47 127 224;
+      --retest-600: 47 127 224;
+      --retest-700: 214 231 252;
+      --retest-800: 214 231 252;
+      --retest-900: 214 231 252;
+      --retest-950: 214 231 252;
+      --wip-50: 178 58 8;
+      --wip-100: 178 58 8;
+      --wip-200: 178 58 8;
+      --wip-300: 178 58 8;
+      --wip-400: 178 58 8;
+      --wip-500: 234 88 12;
+      --wip-600: 234 88 12;
+      --wip-700: 253 224 204;
+      --wip-800: 253 224 204;
+      --wip-900: 253 224 204;
+      --wip-950: 253 224 204;
+      --chip-50: 126 34 206;
+      --chip-100: 126 34 206;
+      --chip-200: 126 34 206;
+      --chip-300: 126 34 206;
+      --chip-400: 126 34 206;
+      --chip-500: 147 51 234;
+      --chip-600: 147 51 234;
+      --chip-700: 238 221 253;
+      --chip-800: 238 221 253;
+      --chip-900: 238 221 253;
+      --chip-950: 238 221 253;
+      color-scheme: light;
+    }
+    html { color-scheme: dark; }
+    html, body { height: 100%; margin: 0; background: rgb(var(--gray-950)); color: rgb(var(--gray-100)); }
+    body { font-family: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+    #root { min-height: 100vh; }
+    html, body, * { scrollbar-color: rgb(var(--gray-700)) rgb(var(--gray-950)) !important; scrollbar-width: thin !important; }
+    *::-webkit-scrollbar              { -webkit-appearance: none !important; width: 10px !important; height: 10px !important; }
+    *::-webkit-scrollbar-track        { background: rgb(var(--gray-950)) !important; }
+    *::-webkit-scrollbar-thumb        { background: rgb(var(--gray-700)) !important; border: 2px solid rgb(var(--gray-950)) !important; }
+    *::-webkit-scrollbar-thumb:hover  { background: rgb(var(--gray-600)) !important; }
+    *::-webkit-scrollbar-corner       { background: rgb(var(--gray-950)) !important; }
+    .boot-splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: #9ca3af; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .boot-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgb(var(--gray-700)); border-top-color: rgb(var(--gray-100)); animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* Icons: Material Symbols drawn by lucide-shim.jsx */
+    .ms-ic { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-feature-settings: "liga"; font-feature-settings: "liga"; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: visible; user-select: none; }
+    /* Leave room for the "show test list" button when the side panel is collapsed */
+    /* One checkbox style everywhere: 16px, 4px corners, near-white with a dark tick when checked
+       (matches the app's own drawn checkboxes). */
+    input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; flex-shrink: 0; margin: 0; border: 2px solid rgb(var(--gray-600)); border-radius: 4px; background: transparent no-repeat center / 12px 12px; cursor: pointer; vertical-align: middle; transition: background-color .15s, border-color .15s; }
+    input[type="checkbox"]:checked { background-color: rgb(var(--pri-600)); border-color: rgb(var(--pri-600)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-4.9' fill='none' stroke='%230F1115' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    input[type="checkbox"]:indeterminate { background-color: rgb(var(--pri-600)); border-color: rgb(var(--pri-600)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='%230F1115' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+    :root[data-theme="light"] input[type="checkbox"]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-4.9' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+    :root[data-theme="light"] input[type="checkbox"]:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+    input[type="checkbox"]:focus-visible { outline: 2px solid rgb(var(--gray-400)); outline-offset: 2px; }
+    input[type="checkbox"]:disabled { opacity: .4; cursor: not-allowed; }
+    @media (hover: hover) { input[type="checkbox"]:not(:checked):not(:disabled):hover { border-color: rgb(var(--gray-400)); } }
+    /* "Live" dot for the findings report: a slow blink, like a recording light */
+    @keyframes rec-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+    .rec-dot { animation: rec-blink 1.6s ease-in-out infinite; flex-shrink: 0; display: inline-block; }
+    @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
+    /* Dialogs: fade the backdrop and pop the panel in; a copy animates out when a dialog closes (see script below). */
+    @keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes modal-pop-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+    @keyframes modal-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(6px) scale(.97); } }
+    .modal-overlay { animation: modal-fade-in .18s ease-out; }
+    .modal-overlay > :first-child { animation: modal-pop-in .22s cubic-bezier(.2, .8, .2, 1); }
+    .modal-overlay.modal-leaving { animation: modal-fade-out .16s ease-in forwards; pointer-events: none; }
+    .modal-overlay.modal-leaving > :first-child { animation: modal-pop-out .16s ease-in forwards; }
+    @media (prefers-reduced-motion: reduce) {
+      .modal-overlay, .modal-overlay > :first-child, .modal-overlay.modal-leaving, .modal-overlay.modal-leaving > :first-child { animation: none; }
+    }
+    /* Full-height app screens: fit the VISIBLE area on phones. 100vh is taller than the screen in mobile
+       Safari/Chrome (it ignores the address bar), which pushed the header and tester tabs off-screen. */
+    .app-vh { height: 100vh; height: -webkit-fill-available; height: 100dvh; }
+    /* First-visit speech bubble: gentle pop-in */
+    @keyframes uat-coach-in { from { opacity: 0; } to { opacity: 1; } }
+    .uat-coach { animation: uat-coach-in .25s ease-out .4s both; }
+    @media (prefers-reduced-motion: reduce) { .uat-coach { animation: none; } }
+    /* Options side panel (mounted on open): slides in from the right, or up on phones; a copy slides out on close. */
+    @keyframes panel-in-right { from { transform: translateX(100%); } to { transform: none; } }
+    @keyframes panel-out-right { from { transform: none; } to { transform: translateX(100%); } }
+    @keyframes panel-in-up { from { transform: translateY(100%); } to { transform: none; } }
+    @keyframes panel-out-up { from { transform: none; } to { transform: translateY(100%); } }
+    .slide-panel { animation: panel-in-right .3s ease-out; }
+    .slide-panel.slide-panel-leaving { animation: panel-out-right .25s ease-in forwards; pointer-events: none; }
+    @media (max-width: 639px) {
+      .slide-panel { animation-name: panel-in-up; }
+      .slide-panel.slide-panel-leaving { animation-name: panel-out-up; }
+    }
+    @media (prefers-reduced-motion: reduce) { .slide-panel, .slide-panel.slide-panel-leaving { animation: none; } }
+    /* Every dropdown: the app's own chevron, with room around it, instead of the browser's cramped arrow. */
+    select:not([multiple]) {
+      -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' stroke='%23A0A7B2' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-repeat: no-repeat; background-position: right 10px center;
+      padding-right: 32px !important;
+      cursor: pointer;
+    }
+  </style>
+  <!-- App styles, generated at build time by Tailwind (see tailwind.config.cjs). -->
+  <style id="tw">/*__TAILWIND_CSS__*/</style>
+</head>
+<body>
+  <div id="root"><div class="boot-splash"><div class="boot-spinner"></div></div></div>
+  <script>
+    // Note shorthand shortcuts in any text box: Cmd/Ctrl+B **bold**, Cmd/Ctrl+I _italic_, Cmd/Ctrl+Shift+X ~~strikethrough~~.
+    // Wraps the selection (or puts the cursor between the markers); pressing again on wrapped text removes them.
+    (function () {
+      var setVal = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      document.addEventListener('keydown', function (e) {
+        var el = e.target;
+        if (!el || el.tagName !== 'TEXTAREA' || el.readOnly || el.disabled || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+        var k = e.key.toLowerCase();
+        var m = k === 'b' && !e.shiftKey ? '**' : k === 'i' && !e.shiftKey ? '_' : k === 'x' && e.shiftKey ? '~~' : null;
+        if (!m) return;
+        e.preventDefault();
+        var v = el.value, s = el.selectionStart, en = el.selectionEnd, n = m.length, next, ns, ne;
+        var sel = v.slice(s, en);
+        if (v.slice(s - n, s) === m && v.slice(en, en + n) === m) {
+          next = v.slice(0, s - n) + sel + v.slice(en + n); ns = s - n; ne = en - n;
+        } else if (sel.length > 2 * n && sel.slice(0, n) === m && sel.slice(-n) === m) {
+          next = v.slice(0, s) + sel.slice(n, -n) + v.slice(en); ns = s; ne = en - 2 * n;
+        } else {
+          var lead = sel.match(/^\s*/)[0], trail = sel.match(/\s*$/)[0], core = sel.trim();
+          next = v.slice(0, s) + lead + m + core + m + trail + v.slice(en);
+          ns = s + lead.length + n; ne = ns + core.length;
+        }
+        setVal.call(el, next);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.setSelectionRange(ns, ne);
+      }, true);
+    })();
+  </script>
+  <script>
+    // Text boxes grow with what's typed in them (down to their normal size), so long notes are easy to read and edit.
+    // Capped at 60% of the screen height; beyond that the box scrolls.
+    (function () {
+      var fit = function (el) {
+        if (!el || el.tagName !== 'TEXTAREA' || el.hasAttribute('data-fixed-height')) return;
+        // Never smaller than the box's own designed size (remembered the first time we see it).
+        if (!el.dataset.minH) el.dataset.minH = String(el.offsetHeight || 0);
+        var min = +el.dataset.minH;
+        var border = el.offsetHeight - el.clientHeight;
+        el.style.height = 'auto';
+        var max = Math.round(window.innerHeight * 0.6);
+        var h = Math.min(Math.max(el.scrollHeight + border, min), max);
+        el.style.height = h + 'px';
+        el.style.overflowY = el.scrollHeight + 2 > max ? 'auto' : 'hidden';
+      };
+      var fitAll = function (root) { (root.querySelectorAll ? root : document).querySelectorAll('textarea').forEach(fit); };
+      document.addEventListener('input', function (e) { fit(e.target); }, true);
+      document.addEventListener('focusin', function (e) { fit(e.target); }, true);
+      new MutationObserver(function (list) {
+        list.forEach(function (m) {
+          m.addedNodes.forEach(function (n) {
+            if (n.nodeType !== 1) return;
+            if (n.tagName === 'TEXTAREA') requestAnimationFrame(function () { fit(n); });
+            else if (n.querySelector && n.querySelector('textarea')) requestAnimationFrame(function () { fitAll(n); });
+          });
+        });
+      }).observe(document.documentElement, { childList: true, subtree: true });
+      window.addEventListener('resize', function () { fitAll(document); });
+    })();
+  </script>
+  <script>
+    // Closing animation for every dialog: when one leaves the page, a copy fades out in its place.
+    (function () {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var ghost = function (el) {
+        var c = el.cloneNode(true);
+        c.classList.add('modal-leaving');
+        c.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(c);
+        setTimeout(function () { c.remove(); }, 200);
+      };
+      var ghostPanel = function (el) {
+        var c = el.cloneNode(true);
+        c.classList.add('slide-panel-leaving');
+        c.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(c);
+        setTimeout(function () { c.remove(); }, 280);
+      };
+      new MutationObserver(function (list) {
+        list.forEach(function (m) {
+          m.removedNodes.forEach(function (n) {
+            if (n.nodeType !== 1 || (n.classList && (n.classList.contains('modal-leaving') || n.classList.contains('slide-panel-leaving')))) return;
+            if (n.classList && n.classList.contains('modal-overlay')) ghost(n);
+            else if (n.querySelectorAll) n.querySelectorAll('.modal-overlay').forEach(ghost);
+            if (n.classList && n.classList.contains('slide-panel')) ghostPanel(n);
+            else if (n.querySelectorAll) n.querySelectorAll('.slide-panel').forEach(ghostPanel);
+          });
+        });
+      }).observe(document.body, { childList: true, subtree: true });
+    })();
+  </script>
+  <script type="module">
+/*__APP_BUNDLE__*/
+  </script>
+</body>
+</html>
