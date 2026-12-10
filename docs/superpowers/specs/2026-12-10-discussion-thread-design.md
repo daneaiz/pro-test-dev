@@ -30,18 +30,18 @@ Notes are a single text box per tester per test, and developers have one note ea
 - **Unread badges** in the test list ("2 new").
 - **Status changes appear in the thread** as small system lines (e.g. "Ravi marked Fixed, ready to re-test", "Tess marked Fail").
 - **Live updates** through Supabase realtime, as pings and findings already use.
-- **Edit or delete your own message** within 5 minutes of posting. A deleted message leaves a "message deleted" line so replies still make sense.
+- **Edit your own message** within 5 minutes of posting; an edited message shows an "Edited" label. **Delete your own message at any time**; it leaves a "message deleted" line so replies still make sense. (Owner decided.)
 - **Threads are private to the team**: testers, developers and admins of the session. People who only hold the report / overview link can never read them. (Owner decided.)
 - **Reports**: the live report link (`api/report.js`) never includes the discussion. The in-app export used by testers and developers gets an "Include discussion" tick box, off by default; it only works for people who can already read the threads.
 
 ## Decisions (owner approved 2026-12-10)
 1. **Step replies unchanged.** See Non-goals.
-2. **"Your own message" = the browser that wrote it.** Names aren't logins, so each message stores the anonymous sign-in id (`auth.uid()`) of its author. Only that same sign-in can edit or delete it, and only within 5 minutes; the database enforces both, not just the screen.
+2. **"Your own message" = the browser that wrote it.** Names aren't logins, so each message stores the anonymous sign-in id (`auth.uid()`) of its author. Only that same sign-in can edit it (within 5 minutes) or delete it (any time); the database enforces this, not just the screen.
 3. **Status lines are written by the database** (triggers on `findings.status` and on `done_marks` changes), so none are missed whichever screen made the change. Changes by the same person on the same test within 2 minutes **update the last status line** instead of adding a new one.
 4. **Unread is tracked per person's name in the database** (last-read time per session, test case, name and role), so badges are right on any device.
 5. **Test Overview page shows no threads.** See Non-goals.
 6. **Private to the team.** Read access to messages and read-tracking uses `can_write(session_id)` (tester, developer, admin), **not** `can_read`, so report-link viewers are excluded at the database level.
-7. **No admin removal.** Only the author's own sign-in can edit or delete, within 5 minutes.
+7. **No admin removal.** Only the author's own sign-in can edit (within 5 minutes) or delete (any time).
 
 ## Builder's calls (settled after review, owner can correct)
 - **Release:** the security upgrade is already live (2026-12-10), so this ships as its own SQL file and release, rehearsed on the spare project first.
@@ -61,6 +61,6 @@ Notes are a single text box per tester per test, and developers have one note ea
 ## Notes for the builder
 - New table, e.g. `test_case_messages`: id, session id, test case id, author name, author role (tester/dev), author user id (default `auth.uid()`), about-tester name (nullable), body, kind (message/system), created / edited / deleted times. Cascade-delete with the session and test case.
 - Read tracking table, e.g. `test_case_reads`: session id, test case id, reader name, reader role, last read time; primary key on (test case id, reader name, reader role).
-- Edit/delete rule in the database: update allowed only for kind = message, author user id = `auth.uid()`, and created within 5 minutes; delete is a soft delete (set deleted time, clear body).
+- Edit/delete rule in the database: changes allowed only for kind = message and author user id = `auth.uid()`. Editing the body: only within 5 minutes of creation, sets the edited time (shown as "Edited"). Deleting: any time, a soft delete (set deleted time, clear body); a deleted message can't be edited or restored.
 - Status-line triggers must be `security definer` and should name the person from the row (`findings.tester_name`, `done_marks.developer_name`).
 - Reports: `report_bundle()` is **not** changed and never returns messages. The in-app export reads messages through the normal (team-only) rules when "Include discussion" is ticked.
