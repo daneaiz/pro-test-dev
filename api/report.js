@@ -12,19 +12,16 @@ const ISSUE = new Set(["Fail", "Blocked", "Needs Review"]);
 const STEP_STATE = { done: "Done", review: "Works but needs review", blocked: "Unable to proceed" };
 const CHECK_LINE = /^\s*(?:✓|✔|☑|☐|\[\s?[xX✓]?\s?\])\s*/;
 
-async function rest(path) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+// Everything for one report in one call. The database checks the key (see security-upgrade.sql).
+async function bundle(sessionId, key) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/report_bundle`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ sid: sessionId, key }),
   });
-  if (!r.ok) {
-    const t = await r.text();
-    const e = new Error(t || r.statusText);
-    e.status = r.status;
-    throw e;
-  }
+  if (!r.ok) throw new Error((await r.text()) || r.statusText);
   return r.json();
 }
-const optional = (p) => rest(p).catch(() => []);
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const has = (v) => v != null && String(v).trim() !== "" && String(v).trim() !== "—";
@@ -66,21 +63,16 @@ export default async function handler(req, res) {
   };
   if (!/^[0-9a-f-]{36}$/i.test(sessionId) || key.length < 20) return notFound();
 
-  let session;
+  let data;
   try {
-    [session] = await rest(`sessions?id=eq.${sessionId}&select=*`);
+    data = await bundle(sessionId, key);
   } catch {
     return notFound();
   }
-  if (!session || !session.report_key || session.report_key !== key) return notFound();
-
-  const [tests, findings, marks, stepReplies, others] = await Promise.all([
-    rest(`test_cases?session_id=eq.${sessionId}&select=*&order=position.asc`),
-    rest(`findings?session_id=eq.${sessionId}&select=*`),
-    rest(`done_marks?session_id=eq.${sessionId}&select=*`),
-    optional(`dev_step_notes?session_id=eq.${sessionId}&select=*`),
-    optional(`other_findings?session_id=eq.${sessionId}&select=*&order=created_at.asc`),
-  ]);
+  if (!data || !data.session) return notFound();
+  const { session } = data;
+  const tests = data.tests || [], findings = data.findings || [], marks = data.marks || [];
+  const stepReplies = data.step_replies || [], others = data.others || [];
 
   const testers = Array.isArray(session.testers) ? session.testers : [];
   const byTest = (rows) => rows.reduce((a, r) => ((a[r.test_case_id] ||= []).push(r), a), {});

@@ -8,7 +8,12 @@ const r = await build({
   jsx: 'automatic', write: false, legalComments: 'none',
   // Icons: every lucide-react import is drawn with Google's Material Symbols instead.
   alias: { 'lucide-react': './lucide-shim.jsx' },
-  define: { 'process.env.NODE_ENV': '"production"' },
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    // Optional: build against another Supabase project (e.g. a test copy). Empty = the live one.
+    'process.env.APP_SUPABASE_URL': JSON.stringify(process.env.APP_SUPABASE_URL || ''),
+    'process.env.APP_SUPABASE_KEY': JSON.stringify(process.env.APP_SUPABASE_KEY || ''),
+  },
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // Styles: generated once here (only the classes the app uses), instead of in the browser on every visit.

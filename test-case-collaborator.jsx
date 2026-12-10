@@ -78,9 +78,56 @@ import {
   Info,
 } from "lucide-react";
 var EDITION = "Pro";
-var SUPABASE_URL = "https://badylykbhmujmeaysixg.supabase.co";
-var SUPABASE_KEY = "sb_publishable_lPrrkR3Nodq6LMOrgRnLAQ_6VgKXFkY";
+// A test build can point at another Supabase project: APP_SUPABASE_URL=... APP_SUPABASE_KEY=... npm run build
+var SUPABASE_URL = process.env.APP_SUPABASE_URL || "https://badylykbhmujmeaysixg.supabase.co";
+var SUPABASE_KEY = process.env.APP_SUPABASE_KEY || "sb_publishable_lPrrkR3Nodq6LMOrgRnLAQ_6VgKXFkY";
 var supabase = EDITION === "Pro" ? createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+// Every visitor gets an anonymous Supabase sign-in before the app loads any data. The database rules
+// (security-upgrade.sql) then decide what this browser may see: entering a session code, the admin code
+// or a report link is remembered against this sign-in. The sign-in is kept in this browser's storage.
+var signInPromise = null;
+var ensureSignedIn = () =>
+  (signInPromise ||= (async () => {
+    let { data } = await supabase.auth.getSession();
+    if (data?.session) return;
+    let { error } = await supabase.auth.signInAnonymously();
+    if (error) throw error;
+  })().catch((err) => {
+    signInPromise = null;
+    throw err;
+  }));
+// Session row as the admin sees it: codes and report key come from session_secrets (admins only).
+var withSecrets = async (rows) => {
+  let list = Array.isArray(rows) ? rows : rows ? [rows] : [];
+  if (!list.length) return rows;
+  let { data } = await supabase
+    .from("session_secrets")
+    .select("session_id, tester_code, developer_code, report_key")
+    .in("session_id", list.map((s) => s.id));
+  let byId = Object.fromEntries((data || []).map((x) => [x.session_id, x]));
+  let merged = list.map((s) => {
+    let x = byId[s.id] || {};
+    return { ...s, tester_code: x.tester_code || "", developer_code: x.developer_code || "", report_key: x.report_key || null };
+  });
+  return Array.isArray(rows) ? merged : merged[0];
+};
+// Lets this browser into a session as "tester" or "dev". Resolves true/false; throws on "too many tries".
+var joinSession = async (sessionId, role, code) => {
+  let { data, error } = await supabase.rpc("join_session", { sid: sessionId, as_role: role, code: code || null });
+  if (error) throw new Error(error.message || "Couldn’t check the code. Try again.");
+  return data === true;
+};
+// Roles this browser already has in a session, e.g. ["tester"] or ["admin"].
+var myAccess = async (sessionId) => {
+  let { data } = await supabase.rpc("my_access", { sid: sessionId });
+  return Array.isArray(data) ? data : [];
+};
+// What a sign-in screen may show before any code: name, people lists, whether codes are on.
+var loadSessionEntry = async (sessionId) => {
+  let { data, error } = await supabase.rpc("session_entry", { sid: sessionId });
+  if (error) throw error;
+  return data || null;
+};
 var STATUS_OPTIONS = [
   {
     value: "Not Tested",
@@ -4674,8 +4721,10 @@ function ManagerView({ sessionId, accessKey }) {
   };
   let load = async () => {
     try {
-      let { data: s, error: e1 } = await supabase.from("sessions").select("*").eq("id", sessionId).single();
-      if (e1 || !s || !s.report_key || s.report_key !== accessKey) {
+      // The report key is checked by the database; a right key lets this browser read the session.
+      let { data: okKey } = await supabase.rpc("join_report", { sid: sessionId, key: accessKey || "" });
+      let { data: s, error: e1 } = okKey === true ? await supabase.from("sessions").select("*").eq("id", sessionId).single() : { data: null, error: null };
+      if (e1 || !s) {
         setState((p) => ({ ...p, loading: false, error: "invalid" }));
         return;
       }
@@ -5001,13 +5050,24 @@ function App() {
     return <LightApp />;
   }
   let [e, t] = useState(() => readRoute());
+  let [auth, setAuth] = useState("pending"); // "pending" | "ready" | error message
   useEffect(() => {
     let r = () => t(readRoute());
     window.addEventListener("popstate", r);
     return () => window.removeEventListener("popstate", r);
   }, []);
+  useEffect(() => {
+    ensureSignedIn().then(
+      () => setAuth("ready"),
+      (err) => setAuth(/anonymous/i.test(err?.message || "") ? "Sign-in is turned off for this app. Ask your admin to turn on anonymous sign-ins in Supabase." : err?.message || "Couldn’t connect. Check your internet and reload."),
+    );
+  }, []);
   let a;
-  if (e.role === "manager") {
+  if (auth === "pending") {
+    a = <Notice>Loading…</Notice>;
+  } else if (auth !== "ready") {
+    a = <Notice variant="error">{auth}</Notice>;
+  } else if (e.role === "manager") {
     a = <ManagerView sessionId={e.sessionId} accessKey={e.key} />;
   } else if (e.role === "tester") {
     a = <TesterEntry sessionId={e.sessionId} />;
@@ -5261,6 +5321,7 @@ function AdminGate({ children: e }) {
     try {
       localStorage.removeItem(ADMIN_CODE_KEY);
     } catch {}
+    supabase.rpc("admin_sign_out").then(() => {}, () => {});
     o("");
     l("");
     a("locked");
@@ -5408,6 +5469,7 @@ function AdminPortal() {
         .order("created_at", {
           ascending: false,
         });
+      if (!g) x = await withSecrets(x || []);
       if (!I) {
         if (g) {
           d(g.message);
@@ -7731,7 +7793,7 @@ function ReportLinkSection({ session }) {
   let save = async (k) => {
     setBusy(true);
     setErr("");
-    let { error } = await supabase.from("sessions").update({ report_key: k }).eq("id", session.id);
+    let { error } = await supabase.from("session_secrets").upsert({ session_id: session.id, report_key: k });
     setBusy(false);
     if (error) {
       setErr(/report_key/.test(error.message || "") ? `The report link needs a one-time Supabase setup. In the SQL Editor run: ${REPORT_SETUP_SQL}` : error.message || "Couldn’t save");
@@ -8664,8 +8726,6 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
           name: a.trim(),
           testers: c,
           developers: h,
-          tester_code: g,
-          developer_code: k,
           tester_col_header: l.testerColHeader || "Tester",
           base_url: m.trim() || null,
           ...(testerCodeReq ? {} : { tester_code_required: false }),
@@ -8691,6 +8751,15 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
           if (isSampleSetupError(X)) throw new Error(SAMPLE_SETUP_MESSAGE);
         }
         throw X;
+      }
+      // Codes live in session_secrets (admins only), not on the session itself.
+      {
+        let { error: secErr } = await supabase.from("session_secrets").upsert({ session_id: P.id, tester_code: g, developer_code: k });
+        if (secErr) {
+          await supabase.from("sessions").delete().eq("id", P.id);
+          throw secErr;
+        }
+        P = { ...P, tester_code: g, developer_code: k, report_key: null };
       }
       if (wizSheetUrl) await saveSessionSheetUrl(P.id, wizSheetUrl);
       let ve = l.testCases.map((N) => ({
@@ -9505,11 +9574,13 @@ function PortalPicker({ sessionId: e }) {
     }
     let p = false;
     (async () => {
-      let { data: h, error: b } = await supabase
-        .from("sessions")
-        .select("*")
-        .eq("id", e)
-        .maybeSingle();
+      let h = null;
+      let b = null;
+      try {
+        h = await loadSessionEntry(e);
+      } catch (err) {
+        b = err;
+      }
       if (!p) {
         if (b || !h) {
           a("notfound");
@@ -9554,7 +9625,6 @@ function OnePageSignIn({ session, sessionId, onEnter, initialRole = null }) {
   let wide = !useIsMobile(768);
   let isTester = role === "tester";
   let codeOn = role ? (isTester ? testerCodeOn(session) : devCodeOn(session)) : false;
-  let realCode = isTester ? session.tester_code : session.developer_code;
   let field = isTester ? "testers" : "developers";
   let names = role ? session[field] || [] : [];
   let storageKey = isTester ? `uat-pro-tester-${sessionId}` : `uat-pro-dev-${sessionId}`;
@@ -9565,23 +9635,35 @@ function OnePageSignIn({ session, sessionId, onEnter, initialRole = null }) {
     setCodeErr("");
     setAddErr("");
   };
-  let codeOk = () => {
-    if (!codeOn) return true;
-    if (code.trim() === String(realCode)) return true;
-    setCodeErr(code.trim() ? "Wrong code. Double-check what your admin sent." : "Enter the access code first.");
+  // The database checks the code (the browser never sees the real one) and, when it's right,
+  // lets this browser into the session. Sessions without a code still go through it to be let in.
+  let codeOk = async () => {
+    if (codeOn && !code.trim()) {
+      setCodeErr("Enter the access code first.");
+      return false;
+    }
+    setBusy(true);
+    try {
+      if (await joinSession(sessionId, role, codeOn ? code.trim() : null)) return true;
+      setCodeErr(codeOn ? "Wrong code. Double-check what your admin sent." : "Couldn’t open this session. Reload and try again.");
+    } catch (err) {
+      setCodeErr(err.message);
+    } finally {
+      setBusy(false);
+    }
     return false;
   };
   let enter = (name) => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ code: codeOn ? realCode : null, name }));
+      localStorage.setItem(storageKey, JSON.stringify({ name }));
     } catch {}
     onEnter(role);
   };
   let join = async () => {
-    if (!codeOk()) return;
     let n = tidyNameCase(newName.trim().replace(/\s+/g, " "));
     if (n.length < 2) return setAddErr("Enter your name (at least 2 letters).");
     if (n.length > 40) return setAddErr("Keep it under 40 characters.");
+    if (!(await codeOk())) return;
     let match = names.find((x) => String(x).trim().toLowerCase() === n.toLowerCase());
     if (match) return enter(match);
     setBusy(true);
@@ -9626,12 +9708,12 @@ function OnePageSignIn({ session, sessionId, onEnter, initialRole = null }) {
                 <input
                   value={code}
                   onChange={(ev) => {
-                    setCode(ev.target.value.replace(/\D/g, "").slice(0, 4));
+                    setCode(ev.target.value.replace(/\D/g, "").slice(0, 8));
                     setCodeErr("");
                   }}
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  placeholder="4-digit code from your admin"
+                  placeholder="Code from your admin"
                   className={`${inputCls} ${wide ? "max-w-[240px]" : ""} font-mono tracking-widest`}
                 />
                 {codeErr && <div className="mt-1.5 text-xs text-red-300">{codeErr}</div>}
@@ -9661,8 +9743,8 @@ function OnePageSignIn({ session, sessionId, onEnter, initialRole = null }) {
                 )}
                 {names.length > 0 && (
                   <button
-                    onClick={() => picked && codeOk() && enter(picked)}
-                    disabled={!picked}
+                    onClick={async () => picked && !busy && (await codeOk()) && enter(picked)}
+                    disabled={!picked || busy}
                     className="mt-3 w-full px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-gray-950 text-sm font-medium rounded-sm disabled:bg-gray-800 disabled:text-gray-500"
                   >
                     {picked ? `Continue as ${picked}` : "Pick your name"}
@@ -9697,6 +9779,26 @@ function OnePageSignIn({ session, sessionId, onEnter, initialRole = null }) {
     </div>
   );
 }
+// Opening a tester/dev link: go straight in if this browser was already let in (database says so) and
+// its saved name is on the list; otherwise show the sign-in with only what session_entry() shares.
+var loadPortalEntry = async (sessionId, role, storageKey, listField) => {
+  let roles = await myAccess(sessionId);
+  if (roles.includes(role) || roles.includes("admin")) {
+    let { data } = await supabase.from("sessions").select("*").eq("id", sessionId).maybeSingle();
+    if (data) {
+      let v = {};
+      try {
+        v = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      } catch {}
+      if (v.name && (data[listField] || []).includes(v.name)) {
+        let { data: rk } = await supabase.rpc("session_report_key", { sid: sessionId });
+        return { state: "ready", session: { ...data, report_key: rk || null }, name: v.name };
+      }
+    }
+  }
+  let entry = await loadSessionEntry(sessionId);
+  return entry ? { state: "code", session: entry } : { state: "notfound" };
+};
 function TesterEntry({ sessionId: e }) {
   let [t, a] = useState("loading");
   let [r, o] = useState(null);
@@ -9711,26 +9813,20 @@ function TesterEntry({ sessionId: e }) {
     }
     let I = false;
     (async () => {
-      let { data: x, error: g } = await supabase
-        .from("sessions")
-        .select("*")
-        .eq("id", e)
-        .single();
+      let res;
+      try {
+        res = await loadPortalEntry(e, "tester", `uat-pro-tester-${e}`, "testers");
+      } catch {
+        res = { state: "notfound" };
+      }
       if (!I) {
-        if (g || !x) {
+        if (res.state === "notfound") {
           a("notfound");
           return;
         }
-        o(x);
-        try {
-          let v = JSON.parse(localStorage.getItem(`uat-pro-tester-${e}`) || "{}");
-          if ((!testerCodeOn(x) || v.code === x.tester_code) && (x.testers || []).includes(v.name)) {
-            l(v.name);
-            a("ready");
-            return;
-          }
-        } catch {}
-        a(testerCodeOn(x) ? "code" : "name");
+        o(res.session);
+        if (res.state === "ready") l(res.name);
+        a(res.state);
       }
     })();
     return () => {
@@ -13064,26 +13160,20 @@ function DevEntry({ sessionId: e }) {
     }
     let I = false;
     (async () => {
-      let { data: x, error: g } = await supabase
-        .from("sessions")
-        .select("*")
-        .eq("id", e)
-        .single();
+      let res;
+      try {
+        res = await loadPortalEntry(e, "dev", `uat-pro-dev-${e}`, "developers");
+      } catch {
+        res = { state: "notfound" };
+      }
       if (!I) {
-        if (g || !x) {
+        if (res.state === "notfound") {
           a("notfound");
           return;
         }
-        o(x);
-        try {
-          let v = JSON.parse(localStorage.getItem(`uat-pro-dev-${e}`) || "{}");
-          if ((!devCodeOn(x) || v.code === x.developer_code) && (x.developers || []).includes(v.name)) {
-            l(v.name);
-            a("ready");
-            return;
-          }
-        } catch {}
-        a(devCodeOn(x) ? "code" : "name");
+        o(res.session);
+        if (res.state === "ready") l(res.name);
+        a(res.state);
       }
     })();
     return () => {
