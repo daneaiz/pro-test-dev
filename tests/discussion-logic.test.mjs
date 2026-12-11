@@ -54,9 +54,10 @@ test('validateBody', () => {
 });
 
 test('aboutLabel', () => {
-  assert.equal(aboutLabel({ about_tester: 'Tom' }, 'Tess'), "about Tom's result");
-  assert.equal(aboutLabel({ about_tester: 'Tess' }, 'tess'), 'about your result');
-  assert.equal(aboutLabel({ about_tester: null }, 'Tess'), null);
+  assert.equal(aboutLabel({ about_tester: 'Tom' }, 'Tess', 2), "about Tom's result");
+  assert.equal(aboutLabel({ about_tester: 'Tess' }, 'tess', 2), null); // your own result: no label
+  assert.equal(aboutLabel({ about_tester: 'Tom' }, 'Dev', 1), null); // only one tester: no label
+  assert.equal(aboutLabel({ about_tester: null }, 'Tess', 2), null);
 });
 
 test('unreadMap', () => {

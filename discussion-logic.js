@@ -41,10 +41,12 @@ export function validateBody(text) {
 }
 
 // Which tester's result a message is about, from the reader's point of view.
-export function aboutLabel(msg, viewerName) {
+// Which tester's result a message is about. Shown only when it tells the reader something:
+// never for your own result, and never when the session has just one tester.
+export function aboutLabel(msg, viewerName, testerCount) {
   const about = String(msg?.about_tester || '').trim();
-  if (!about) return null;
-  if (about.toLowerCase() === String(viewerName || '').trim().toLowerCase()) return 'about your result';
+  if (!about || testerCount < 2) return null;
+  if (about.toLowerCase() === String(viewerName || '').trim().toLowerCase()) return null;
   return `about ${about}'s result`;
 }
 
