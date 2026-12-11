@@ -12919,7 +12919,7 @@ function ChatDock({ mode, open, onClose, children }) {
   }, [panel, open, onClose]);
   let cls = panel
     ? `fixed z-40 bottom-0 right-0 sm:top-0 sm:right-11 w-full sm:w-[28rem] max-sm:h-[88dvh] max-sm:rounded-t-[6px] max-sm:border-t max-sm:border-l-0 flex flex-col bg-gray-900 border-l border-gray-700 shadow-2xl transition-transform duration-300 ease-out ${open ? "translate-x-0" : "max-sm:translate-y-[105%] sm:translate-x-[calc(100%+120px)] pointer-events-none"}`
-    : "w-[340px] flex-shrink-0 min-h-0 flex flex-col bg-gray-900 border-l border-gray-800";
+    : "w-[300px] flex-shrink-0 min-h-0 flex flex-col bg-gray-900 border-l border-gray-800";
   return (
     <aside className={cls} aria-label="Discussion" aria-hidden={panel && !open ? true : undefined} inert={panel && !open ? "" : undefined}>
       {children}
