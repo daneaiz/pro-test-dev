@@ -40,16 +40,6 @@ export function validateBody(text) {
   return null;
 }
 
-// Which tester's result a message is about, from the reader's point of view.
-// Which tester's result a message is about. Shown only when it tells the reader something:
-// never for your own result, and never when the session has just one tester.
-export function aboutLabel(msg, viewerName, testerCount) {
-  const about = String(msg?.about_tester || '').trim();
-  if (!about || testerCount < 2) return null;
-  if (about.toLowerCase() === String(viewerName || '').trim().toLowerCase()) return null;
-  return `about ${about}'s result`;
-}
-
 // Rows from discussion_unread() → { testCaseId: count }.
 export function unreadMap(rows) {
   return Object.fromEntries((rows || []).map((r) => [r.test_case_id, r.unread]));

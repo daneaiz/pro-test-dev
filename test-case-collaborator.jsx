@@ -23,7 +23,7 @@ import JSZip from "jszip";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalHyperlink, BorderStyle } from "docx";
 import { createClient } from "@supabase/supabase-js";
 import {
-  systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
+  systemLineText, canEdit, canDelete, validateBody, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
   chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey,
 } from "./discussion-logic.js";
 import {
@@ -12734,7 +12734,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
             <div key={m.id} className="px-3 py-2 border border-gray-800 rounded-sm bg-gray-950">
               <div className="flex items-baseline gap-1.5 flex-wrap text-[11px] text-gray-500">
                 <span className="text-[13px] font-medium text-gray-200">{m.author_name}</span>
-                {[roleLabel(m.author_role), timeAgo(m.created_at), aboutLabel(m, myName, (session?.testers || []).length), m.edited_at && !m.deleted_at ? "Edited" : null]
+                {[roleLabel(m.author_role), timeAgo(m.created_at), m.edited_at && !m.deleted_at ? "Edited" : null]
                   .filter(Boolean)
                   .map((part, idx) => (
                     <span key={idx} className="whitespace-nowrap">

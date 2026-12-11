@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  EDIT_WINDOW_MS, MAX_BODY, systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap,
+  EDIT_WINDOW_MS, MAX_BODY, systemLineText, canEdit, canDelete, validateBody, unreadMap,
   chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey,
 } from '../discussion-logic.js';
 
@@ -51,13 +51,6 @@ test('validateBody', () => {
   assert.equal(validateBody('x'.repeat(4001)), 'Keep it under 4,000 characters.');
   assert.equal(validateBody('x'.repeat(4000)), null);
   assert.equal(validateBody('ok'), null);
-});
-
-test('aboutLabel', () => {
-  assert.equal(aboutLabel({ about_tester: 'Tom' }, 'Tess', 2), "about Tom's result");
-  assert.equal(aboutLabel({ about_tester: 'Tess' }, 'tess', 2), null); // your own result: no label
-  assert.equal(aboutLabel({ about_tester: 'Tom' }, 'Dev', 1), null); // only one tester: no label
-  assert.equal(aboutLabel({ about_tester: null }, 'Tess', 2), null);
 });
 
 test('unreadMap', () => {
