@@ -12712,12 +12712,11 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
   let roleLabel = (r) => (r === "dev" ? "Developer" : "Tester");
   return (
     <div className="flex flex-col h-full min-h-0">
-      <div className="flex-shrink-0 flex items-start gap-2 px-4 pt-3 pb-2 border-b border-gray-800">
+      <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 border-b border-gray-800">
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-gray-100">
             Discussion {live > 0 && <span className="font-normal text-gray-500">{live}</span>}
           </div>
-          <div className="text-[11px] text-gray-500 leading-snug">Visible to this session’s testers and developers · @ to ping someone</div>
         </div>
         {actions}
       </div>
