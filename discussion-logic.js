@@ -76,3 +76,36 @@ export function discussionExportLines(rows, fmtDate = defaultExportDate) {
         : `${m.author_name} (${m.author_role === 'dev' ? 'Developer' : 'Tester'}), ${fmtDate(m.created_at)}: ${m.body}`,
     );
 }
+
+// ── Chat column and new-message pop-ups ─────────────────────────────────────
+
+export const POPUP_PREF_KEY = 'uat-pro-discussion-popups'; // "off" = no pop-ups (per browser)
+export const CHAT_HIDDEN_KEY = 'uat-pro-chat-hidden'; // "1" = show the chat as a panel even on wide screens
+export const CHAT_MIN_WIDTH = 1400; // narrower screens get the slide-out panel
+
+// Where the discussion goes: a column beside the test, or a slide-out panel.
+export const chatMode = ({ phone, wide, hidden }) => (!phone && wide && !hidden ? 'column' : 'panel');
+
+// Pop up a new message unless it's mine, not a real message, or already on screen.
+export const shouldPopup = (msg, { myUserId, currentTestId, chatVisible, enabled }) =>
+  !!enabled &&
+  msg?.kind === 'message' &&
+  !msg.deleted_at &&
+  msg.author_user_id !== myUserId &&
+  !(msg.test_case_id === currentTestId && chatVisible);
+
+const SNIPPET = 60;
+const snippet = (body) => {
+  const s = String(body || '').replace(/\s+/g, ' ').trim();
+  return s.length > SNIPPET ? `${s.slice(0, SNIPPET)}…` : s;
+};
+
+// "Tess on T-4: login still fails" for one message; "3 new messages on T-4, T-7" for several.
+export const popupText = (items, labelOf) => {
+  if (items.length === 1) {
+    const [m] = items;
+    return `${m.author_name} on ${labelOf(m.test_case_id)}: ${snippet(m.body)}`;
+  }
+  const labels = [...new Set(items.map((m) => m.test_case_id))].map(labelOf);
+  return `${items.length} new messages on ${labels.join(', ')}`;
+};

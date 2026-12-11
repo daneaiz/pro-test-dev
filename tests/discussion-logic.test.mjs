@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EDIT_WINDOW_MS, MAX_BODY, systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap,
+  chatMode, shouldPopup, popupText, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
 } from '../discussion-logic.js';
 
 const tester = (body) => ({ author_name: 'Tess', author_role: 'tester', body });
@@ -86,4 +87,46 @@ test('discussionExportLines: oldest first, deleted left out, system lines plain'
     'Dev marked Fixed, ready to re-test (10:10)',
   ]);
   assert.deepEqual(discussionExportLines([], fmt), []);
+});
+
+test('chat constants', () => {
+  assert.equal(POPUP_PREF_KEY, 'uat-pro-discussion-popups');
+  assert.equal(CHAT_HIDDEN_KEY, 'uat-pro-chat-hidden');
+  assert.equal(CHAT_MIN_WIDTH, 1400);
+});
+
+test('chatMode: column only on wide, non-phone, not hidden', () => {
+  assert.equal(chatMode({ phone: false, wide: true, hidden: false }), 'column');
+  assert.equal(chatMode({ phone: false, wide: true, hidden: true }), 'panel');
+  assert.equal(chatMode({ phone: false, wide: false, hidden: false }), 'panel');
+  assert.equal(chatMode({ phone: true, wide: true, hidden: false }), 'panel');
+});
+
+test("shouldPopup: only others' live messages, not the visible thread, and only when enabled", () => {
+  const m = { kind: 'message', author_user_id: 'u2', test_case_id: 't4', deleted_at: null };
+  const ctx = { myUserId: 'u1', currentTestId: 't1', chatVisible: true, enabled: true };
+  assert.equal(shouldPopup(m, ctx), true);
+  assert.equal(shouldPopup(m, { ...ctx, enabled: false }), false);
+  assert.equal(shouldPopup({ ...m, author_user_id: 'u1' }, ctx), false);
+  assert.equal(shouldPopup({ ...m, kind: 'system' }, ctx), false);
+  assert.equal(shouldPopup({ ...m, deleted_at: '2026-12-11T00:00:00Z' }, ctx), false);
+  assert.equal(shouldPopup({ ...m, test_case_id: 't1' }, ctx), false);
+  assert.equal(shouldPopup({ ...m, test_case_id: 't1' }, { ...ctx, chatVisible: false }), true);
+});
+
+test('popupText: one message shows name, test and a short snippet', () => {
+  const label = (id) => ({ t4: 'T-4', t7: 'T-7' })[id];
+  assert.equal(popupText([{ test_case_id: 't4', author_name: 'Tess', body: 'login\n still   fails' }], label), 'Tess on T-4: login still fails');
+  const long = 'x'.repeat(100);
+  assert.equal(popupText([{ test_case_id: 't4', author_name: 'Tess', body: long }], label), `Tess on T-4: ${'x'.repeat(60)}…`);
+});
+
+test('popupText: several messages are grouped, tests listed once in arrival order', () => {
+  const label = (id) => ({ t4: 'T-4', t7: 'T-7' })[id];
+  const items = [
+    { test_case_id: 't4', author_name: 'Tess', body: 'a' },
+    { test_case_id: 't7', author_name: 'Dev', body: 'b' },
+    { test_case_id: 't4', author_name: 'Tom', body: 'c' },
+  ];
+  assert.equal(popupText(items, label), '3 new messages on T-4, T-7');
 });
