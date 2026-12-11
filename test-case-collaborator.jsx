@@ -7039,34 +7039,6 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
         className={`${phone ? "max-sm:hidden " : ""}fixed z-30 sm:z-[45] bottom-14 right-4 flex flex-col items-end gap-2 transition-all duration-300 ease-out sm:top-0 sm:bottom-0 sm:right-0 sm:w-11 sm:items-center sm:justify-end sm:pt-1.5 sm:pb-1.5 sm:gap-1 sm:border-l sm:border-gray-800 sm:bg-gray-900 ${filesOpen || sidePanelOpen ? "max-sm:translate-y-6 max-sm:opacity-0 max-sm:pointer-events-none" : lowered ? "max-sm:translate-y-[46px]" : ""}`}
       >
         <div className="flex flex-col items-center gap-1 sm:mb-auto">
-        <button
-          onClick={() => {
-            u(false);
-            setReadmeOpen(false);
-            setAboutOpen(false);
-            setPingsOpen(!pingsOpen);
-          }}
-          aria-pressed={pingsOpen}
-          aria-label={unread ? `Pings, ${unread} unread` : "Pings"}
-          className={`group relative inline-flex items-center justify-center w-8 h-8 rounded-sm transition-colors ${!pingsOpen && unread > 0 ? "uat-ping-flash" : ""} ${pingsOpen ? "bg-gray-700 text-gray-100" : unread > 0 ? "bg-gray-800 text-gray-100" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"}`}
-        >
-          <style>{`
-            @keyframes uat-bell-ring { 0%,100% { transform: rotate(0) } 10% { transform: rotate(16deg) } 20% { transform: rotate(-14deg) } 30% { transform: rotate(11deg) } 40% { transform: rotate(-8deg) } 50% { transform: rotate(5deg) } 60% { transform: rotate(-2deg) } 70% { transform: rotate(0) } }
-            @keyframes uat-bell-nudge { 0%,82%,100% { transform: rotate(0) } 85% { transform: rotate(14deg) } 88% { transform: rotate(-12deg) } 91% { transform: rotate(8deg) } 94% { transform: rotate(-5deg) } 97% { transform: rotate(2deg) } }
-            .uat-bell-ring { animation: uat-bell-ring 0.9s ease-in-out 2; transform-origin: 50% 10%; }
-            @keyframes uat-ping-flash { 0%,100% { background-color: rgb(var(--gray-700)) } 50% { background-color: transparent } }
-            .uat-ping-flash { animation: uat-ping-flash 0.8s steps(1, end) infinite; }
-            .uat-bell-nudge { animation: uat-bell-nudge 4s ease-in-out infinite; transform-origin: 50% 10%; }
-            @media (prefers-reduced-motion: reduce) { .uat-bell-ring, .uat-bell-nudge { animation: none; } .uat-ping-flash { animation: none; background-color: rgb(var(--gray-700)); } }
-          `}</style>
-          <Bell
-            key={ringBurst}
-            className={`w-4 h-4 ${!pingsOpen && unread > 0 ? (ringBurst > 0 ? "uat-bell-ring" : "uat-bell-nudge") : ""}`}
-            onAnimationEnd={(r) => r.animationName === "uat-bell-ring" && setRingBurst(0)}
-          />
-          <RailLabel>Pings{unread > 0 ? ` · ${unread} unread` : ""}</RailLabel>
-          {unread > 0 && <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-gray-900" />}
-        </button>
         {onOptions && (
           <button
             onClick={() => {
@@ -7100,6 +7072,34 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
         </div>
         <div className="relative flex flex-col items-center gap-1">
         {showCoach && !phone && coachBubble("left")}
+        <button
+          onClick={() => {
+            u(false);
+            setReadmeOpen(false);
+            setAboutOpen(false);
+            setPingsOpen(!pingsOpen);
+          }}
+          aria-pressed={pingsOpen}
+          aria-label={unread ? `Pings, ${unread} unread` : "Pings"}
+          className={`group relative inline-flex items-center justify-center w-8 h-8 rounded-sm transition-colors ${!pingsOpen && unread > 0 ? "uat-ping-flash" : ""} ${pingsOpen ? "bg-gray-700 text-gray-100" : unread > 0 ? "bg-gray-800 text-gray-100" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"}`}
+        >
+          <style>{`
+            @keyframes uat-bell-ring { 0%,100% { transform: rotate(0) } 10% { transform: rotate(16deg) } 20% { transform: rotate(-14deg) } 30% { transform: rotate(11deg) } 40% { transform: rotate(-8deg) } 50% { transform: rotate(5deg) } 60% { transform: rotate(-2deg) } 70% { transform: rotate(0) } }
+            @keyframes uat-bell-nudge { 0%,82%,100% { transform: rotate(0) } 85% { transform: rotate(14deg) } 88% { transform: rotate(-12deg) } 91% { transform: rotate(8deg) } 94% { transform: rotate(-5deg) } 97% { transform: rotate(2deg) } }
+            .uat-bell-ring { animation: uat-bell-ring 0.9s ease-in-out 2; transform-origin: 50% 10%; }
+            @keyframes uat-ping-flash { 0%,100% { background-color: rgb(var(--gray-700)) } 50% { background-color: transparent } }
+            .uat-ping-flash { animation: uat-ping-flash 0.8s steps(1, end) infinite; }
+            .uat-bell-nudge { animation: uat-bell-nudge 4s ease-in-out infinite; transform-origin: 50% 10%; }
+            @media (prefers-reduced-motion: reduce) { .uat-bell-ring, .uat-bell-nudge { animation: none; } .uat-ping-flash { animation: none; background-color: rgb(var(--gray-700)); } }
+          `}</style>
+          <Bell
+            key={ringBurst}
+            className={`w-4 h-4 ${!pingsOpen && unread > 0 ? (ringBurst > 0 ? "uat-bell-ring" : "uat-bell-nudge") : ""}`}
+            onAnimationEnd={(r) => r.animationName === "uat-bell-ring" && setRingBurst(0)}
+          />
+          <RailLabel>Pings{unread > 0 ? ` · ${unread} unread` : ""}</RailLabel>
+          {unread > 0 && <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-gray-900" />}
+        </button>
         {readme && (
           <button
             onClick={() => {
