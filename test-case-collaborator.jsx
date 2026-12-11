@@ -6,6 +6,7 @@
 
 import React, {
   Fragment,
+  useCallback,
   createContext,
   useContext,
   useEffect,
@@ -21,7 +22,10 @@ import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalHyperlink, BorderStyle } from "docx";
 import { createClient } from "@supabase/supabase-js";
-import { systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned, discussionExportLines } from "./discussion-logic.js";
+import {
+  systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
+  chatMode, shouldPopup, popupText, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
+} from "./discussion-logic.js";
 import {
   Clock,
   CircleCheck,
@@ -76,7 +80,7 @@ import {
   Globe,
   ChevronUp,
   ChevronDown,
-  Info,
+  Info, PanelRightClose, PanelRightOpen, MessageSquare,
 } from "lucide-react";
 var EDITION = "Pro";
 // A test build can point at another Supabase project: APP_SUPABASE_URL=... APP_SUPABASE_KEY=... npm run build
@@ -6224,7 +6228,7 @@ function PhoneTesterSheet({ open, onClose, names, active, me, stats, onSelect })
   );
 }
 // Phone: the More sheet (Pings, Read me, Sample files, About, Test Overview, Options).
-function PhoneMoreSheet({ open, onClose, attention, hasReadme, hasFiles, overviewUrl, onOpen, onOptions, onOther = null, otherCount = 0 }) {
+function PhoneMoreSheet({ open, onClose, attention, hasReadme, hasFiles, overviewUrl, onOpen, onOptions, onOther = null, otherCount = 0, onChat = null, chatUnread = false }) {
   let tile = "relative flex flex-col items-center justify-center gap-1.5 h-20 rounded-sm border border-gray-800 text-[13px] text-gray-200 active:bg-gray-800";
   let dot = <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-gray-100" />;
   let go = (k) => {
@@ -6241,6 +6245,19 @@ function PhoneMoreSheet({ open, onClose, attention, hasReadme, hasFiles, overvie
             <span className="absolute top-1.5 right-1.5 min-w-[18px] h-[18px] px-1 rounded-sm bg-red-500 text-white text-[11px] font-bold flex items-center justify-center">{attention.unread}</span>
           )}
         </button>
+        {onChat && (
+          <button
+            className={tile}
+            onClick={() => {
+              onClose();
+              setTimeout(onChat, 120);
+            }}
+          >
+            <MessageSquare className="w-5 h-5" />
+            Discussion
+            {chatUnread && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500" />}
+          </button>
+        )}
         {hasReadme && (
           <button className={tile} onClick={() => go("readme")}>
             <BookOpen className="w-5 h-5" />
@@ -6427,7 +6444,7 @@ function FileThumb({ file }) {
     </span>
   );
 }
-function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = "tester", testCases = [], onOpenPing = () => {}, overviewUrl = undefined, lowered = false, phone = false, openRequest = null, onRequestHandled = () => {}, onAttention = () => {}, onOptions = null }) {
+function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = "tester", testCases = [], onOpenPing = () => {}, overviewUrl = undefined, lowered = false, phone = false, openRequest = null, onRequestHandled = () => {}, onAttention = () => {}, onOptions = null, chat = null }) {
   let isDevBar = role === "developer";
   // ---- Pings for me (bell) ----
   let [pings, setPings] = useState([]);
@@ -6516,6 +6533,9 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
   let [i, u] = useState(false);
   let [d, c] = useState(false);
   let [z, setZip] = useState(null);
+  // The discussion panel shares this spot: opening one of these panels closes it, and vice versa.
+  let chatRef = useRef(chat);
+  chatRef.current = chat;
   let [zErr, setZErr] = useState("");
   let [readme, setReadme] = useState("");
   let [readmeOpen, setReadmeOpen] = useState(false);
@@ -6686,6 +6706,16 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
     if (openRequest === "about") setAboutOpen(true);
     onRequestHandled();
   }, [openRequest]);
+  useEffect(() => {
+    if (pingsOpen || readmeOpen || aboutOpen || i) chatRef.current?.onClose();
+  }, [pingsOpen, readmeOpen, aboutOpen, i]);
+  useEffect(() => {
+    if (!chat?.open) return;
+    setPingsOpen(false);
+    setReadmeOpen(false);
+    setAboutOpen(false);
+    u(false);
+  }, [chat?.open]);
   useEffect(() => {
     onAttention({ unread, readme: !!readme && !readmeSeen, files: hasFiles && !s, hasReadme: !!readme, hasFiles });
   }, [unread, readme, readmeSeen, hasFiles, s]);
@@ -7044,6 +7074,7 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
               setPingsOpen(false);
               setReadmeOpen(false);
               setAboutOpen(false);
+              chat?.onClose();
               onOptions();
             }}
             aria-label="Options"
@@ -7052,6 +7083,18 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
           >
             <SlidersHorizontal className="w-4 h-4" />
             <RailLabel>Options</RailLabel>
+          </button>
+        )}
+        {chat?.showButton && (
+          <button
+            onClick={chat.onToggle}
+            aria-label={chat.unread ? "Discussion, new messages" : "Discussion"}
+            aria-pressed={chat.open}
+            className={`group relative inline-flex items-center justify-center w-8 h-8 rounded-sm transition-colors ${chat.open ? "bg-gray-700 text-gray-100" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"}`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <RailLabel>Discussion{chat.unread ? " · new messages" : ""}</RailLabel>
+            {chat.unread && <span className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-gray-900" />}
           </button>
         )}
         </div>
@@ -10711,6 +10754,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
   let devStepNotes = useDevStepNotes(e.id);
   let isNarrow = useIsMobile(MOBILE_BREAKPOINT);
   let isPhone = useIsMobile(640);
+  let chat = useChatLayout(isPhone);
   let barHidden = useHideOnScroll(isPhone);
   // Phone layout: sheets for whose results / More, and panels opened from the More sheet.
   let [phoneTesterOpen, setPhoneTesterOpen] = useState(false);
@@ -11359,7 +11403,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
                 onNext={idx >= 0 && idx < H.length - 1 ? () => g(H[idx + 1].id) : idx < 0 && H.length ? () => g(H[0].id) : null}
                 onPickTester={() => setPhoneTesterOpen(true)}
                 onMore={() => setPhoneMoreOpen(true)}
-                moreDot={attn.unread > 0 || attn.readme || attn.files}
+                moreDot={attn.unread > 0 || attn.readme || attn.files || (P ? (discussionUnread.unread[P.id] || 0) > 0 : false)}
               />
             );
           })()}
@@ -11386,7 +11430,6 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
               onBackToMine={() => setViewTab(t)}
               devMarks={i[P.id] || []}
               devStepNotes={devStepNotes.forTester(P.id, viewTab)}
-              discussion={<DiscussionThread session={e} testCaseId={P.id} myName={t} myRole="tester" aboutTester={viewTab || t} onSeen={discussionUnread.seen} />}
               isSaving={!readOnly && ne.has(P.id)}
               isUploading={ie.has(P.id)}
               screenshotErrors={pe[P.id] || null}
@@ -11415,6 +11458,20 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
             />
           </div>
         </div>
+        {P && !otherOpen && (
+          <ChatDock mode={chat.mode} open={chat.open} onClose={chat.close}>
+            <DiscussionThread
+              session={e}
+              testCaseId={P.id}
+              myName={t}
+              myRole="tester"
+              aboutTester={viewTab || t}
+              onSeen={discussionUnread.seen}
+              active={chat.visible}
+              actions={chat.actions}
+            />
+          </ChatDock>
+        )}
         <FocusModeModal
           open={F}
           onClose={() => se(false)}
@@ -11431,6 +11488,13 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
           sheetUrl={e.sheet_url || ""}
         />
         <TesterSampleFilesBar
+          chat={{
+            open: chat.open,
+            unread: (P ? (discussionUnread.unread[P.id] || 0) > 0 : false),
+            showButton: chat.mode === "panel" && !isPhone && !!P && !otherOpen,
+            onToggle: () => chat.setOpen(!chat.open),
+            onClose: chat.close,
+          }}
           sessionId={e.id}
           overviewUrl={e.report_key ? managerUrl(e.id, e.report_key) : null}
           lowered={barHidden}
@@ -11463,6 +11527,8 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
               }}
             />
             <PhoneMoreSheet
+              onChat={P && !otherOpen ? () => chat.setOpen(true) : null}
+              chatUnread={(P ? (discussionUnread.unread[P.id] || 0) > 0 : false)}
               open={phoneMoreOpen}
               onClose={() => setPhoneMoreOpen(false)}
               attention={attn}
@@ -12555,8 +12621,15 @@ function useDiscussion(sessionId, testCaseId) {
   };
   return { ...state, post, edit, remove };
 }
-function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = null, onSeen = () => {} }) {
+function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = null, onSeen = () => {}, active = true, actions = null }) {
   let d = useDiscussion(session?.id, testCaseId);
+  // The message list scrolls on its own. It follows new messages only while you're at the bottom.
+  let listRef = useRef(null);
+  let atBottom = useRef(true);
+  let onListScroll = () => {
+    let el = listRef.current;
+    if (el) atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
   let [me, setMe] = useState(null);
   let [now, setNow] = useState(Date.now());
   let [draft, setDraft] = useState("");
@@ -12573,13 +12646,28 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
     setDraft("");
     setErr("");
     setEditing(null);
+    atBottom.current = true;
   }, [testCaseId]);
-  // Opening the thread, and every new message while it's open, counts as read.
+  useLayoutEffect(() => {
+    let el = listRef.current;
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight;
+  }, [d.messages, d.loading]);
+  // The list changes size when the column becomes a panel or a sheet: stay at the newest message.
+  useEffect(() => {
+    let el = listRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let ro = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // The thread on screen, and every new message while it's on screen, counts as read.
   let count = d.messages.length;
   useEffect(() => {
-    if (d.loading || !session?.id || !myName) return;
+    if (!active || d.loading || !session?.id || !myName) return;
     supabase.rpc("discussion_mark_read", { sid: session.id, tcid: testCaseId, reader: myName, reader_role: myRole }).then(() => onSeen(testCaseId), () => {});
-  }, [d.loading, count, testCaseId]);
+  }, [active, d.loading, count, testCaseId]);
   let people = sessionPeople(session);
   let draftErr = validateBody(draft);
   let live = d.messages.filter((m) => m.kind === "message" && !m.deleted_at).length;
@@ -12588,6 +12676,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
     setBusy(true);
     setErr("");
     try {
+      atBottom.current = true;
       await d.post({ body: draft, myName, myRole, aboutTester, people });
       setDraft("");
     } catch (e) {
@@ -12608,12 +12697,18 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
   };
   let roleLabel = (r) => (r === "dev" ? "Developer" : "Tester");
   return (
-    <div>
-      <SectionLabel hint="visible to this session’s testers and developers · @ to ping someone">
-        Discussion {live > 0 && <span className="text-gray-500">{live}</span>}
-      </SectionLabel>
-      {d.error && <div className="mb-2 text-xs text-red-300">{d.error}</div>}
-      <div className="flex flex-col gap-2">
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex-shrink-0 flex items-start gap-2 px-4 pt-3 pb-2 border-b border-gray-800">
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-semibold text-gray-100">
+            Discussion {live > 0 && <span className="font-normal text-gray-500">{live}</span>}
+          </div>
+          <div className="text-[11px] text-gray-500 leading-snug">Visible to this session’s testers and developers · @ to ping someone</div>
+        </div>
+        {actions}
+      </div>
+      <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col gap-2">
+        {d.error && <div className="text-xs text-red-300">{d.error}</div>}
         {d.loading && <div className="text-sm text-gray-500">Loading…</div>}
         {!d.loading && d.messages.length === 0 && <div className="text-sm text-gray-500">No messages yet. Start the conversation.</div>}
         {d.messages.map((m) =>
@@ -12670,7 +12765,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
           ),
         )}
       </div>
-      <div className="mt-2">
+      <div className="flex-shrink-0 px-4 pt-2 pb-3 border-t border-gray-800">
         <MentionTextarea
           value={draft}
           onChange={(ev) => {
@@ -12722,6 +12817,77 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
     </div>
   );
 }
+// Holds the one discussion thread of a portal. The same element is a column beside the test
+// (wide screens) or a slide-out panel / phone sheet, so a half-typed message survives a resize.
+function ChatDock({ mode, open, onClose, children }) {
+  let panel = mode === "panel";
+  useEffect(() => {
+    if (!panel || !open) return;
+    let k = (ev) => ev.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [panel, open, onClose]);
+  let cls = panel
+    ? `fixed z-40 bottom-0 right-0 sm:top-0 sm:right-11 w-full sm:w-[28rem] max-sm:h-[88dvh] max-sm:rounded-t-[6px] max-sm:border-t max-sm:border-l-0 flex flex-col bg-gray-900 border-l border-gray-700 shadow-2xl transition-transform duration-300 ease-out ${open ? "translate-x-0" : "max-sm:translate-y-[105%] sm:translate-x-[calc(100%+120px)] pointer-events-none"}`
+    : "w-[340px] flex-shrink-0 min-h-0 flex flex-col bg-gray-900 border-l border-gray-800";
+  return (
+    <aside className={cls} aria-label="Discussion" aria-hidden={panel && !open ? true : undefined}>
+      {children}
+    </aside>
+  );
+}
+// Buttons in the thread's header: Hide (column), or Show as column (wide screens) and Close (panel).
+function ChatDockActions({ mode, wide, onHide, onPin, onClose }) {
+  let btn = "p-1 text-gray-500 hover:text-gray-200 rounded-sm";
+  if (mode === "column")
+    return (
+      <button className={btn} onClick={onHide} title="Hide discussion" aria-label="Hide discussion">
+        <PanelRightClose className="w-4 h-4" />
+      </button>
+    );
+  return (
+    <div className="flex items-center gap-0.5">
+      {wide && (
+        <button className={btn} onClick={onPin} title="Show as column" aria-label="Show as column">
+          <PanelRightOpen className="w-4 h-4" />
+        </button>
+      )}
+      <button className={btn} onClick={onClose} title="Close (Esc)" aria-label="Close discussion">
+        <X className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+// Column or panel, and whether the panel is open; the "hide" choice is remembered in this browser.
+function useChatLayout(isPhone) {
+  let wide = !useIsMobile(CHAT_MIN_WIDTH);
+  let [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(CHAT_HIDDEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  let [open, setOpen] = useState(false);
+  let mode = chatMode({ phone: isPhone, wide, hidden });
+  let setHide = (h) => {
+    setHidden(h);
+    setOpen(false);
+    try {
+      h ? localStorage.setItem(CHAT_HIDDEN_KEY, "1") : localStorage.removeItem(CHAT_HIDDEN_KEY);
+    } catch {}
+  };
+  let close = useCallback(() => setOpen(false), []);
+  return {
+    mode,
+    wide,
+    open,
+    setOpen,
+    close,
+    visible: mode === "column" || open,
+    actions: <ChatDockActions mode={mode} wide={wide && !isPhone} onHide={() => setHide(true)} onPin={() => setHide(false)} onClose={close} />,
+  };
+}
 // "N new" badges: unread discussion messages per test for this person (discussion_unread in the database).
 function useDiscussionUnread(sessionId, myName, myRole) {
   let [unread, setUnread] = useState({});
@@ -12767,7 +12933,6 @@ function TesterTestDetail({
   onDismissScreenshotError: d,
   devStepNotes: dsn = [],
   phone = false,
-  discussion = null,
 }) {
   let c = e;
   let p = t || {
@@ -13198,7 +13363,6 @@ function TesterTestDetail({
                     onRemove={ro ? null : (w) => l({ recordings: recs.filter((j2, M2) => M2 !== w) })}
                   />
                 </div>
-                {discussion}
               </div>
             </div>
           </div>
@@ -13532,6 +13696,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
   let devStepNotes = useDevStepNotes(e.id);
   let isNarrow = useIsMobile(MOBILE_BREAKPOINT);
   let isPhone = useIsMobile(640);
+  let chat = useChatLayout(isPhone);
   let barHidden = useHideOnScroll(isPhone);
   // Phone layout: sheets for whose results / More, and panels opened from the More sheet.
   let [phoneTesterOpen, setPhoneTesterOpen] = useState(false);
@@ -14031,7 +14196,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
                 onNext={idx >= 0 && idx < ie.length - 1 ? () => g(ie[idx + 1].id) : idx < 0 && ie.length ? () => g(ie[0].id) : null}
                 onPickTester={() => setPhoneTesterOpen(true)}
                 onMore={() => setPhoneMoreOpen(true)}
-                moreDot={attn.unread > 0 || attn.readme || attn.files}
+                moreDot={attn.unread > 0 || attn.readme || attn.files || (ue ? (discussionUnread.unread[ue.id] || 0) > 0 : false)}
               />
             );
           })()}
@@ -14064,7 +14229,6 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
               onSetFixStage={($) => B(ue.id, "fixed", $)}
               onSetNote={($) => ne(ue.id, $)}
               devStepNotes={devStepNotes.forTester(ue.id, devTab)}
-              discussion={<DiscussionThread session={e} testCaseId={ue.id} myName={t} myRole="dev" aboutTester={devTab || null} onSeen={discussionUnread.seen} />}
               onDevStepNote={devStepNotes.ok ? ($, H) => devStepNotes.save(ue.id, t, $, H, devTab) : null}
             />
           ) : (
@@ -14085,6 +14249,20 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
             />
           </div>
         </div>
+        {ue && !otherOpen && (
+          <ChatDock mode={chat.mode} open={chat.open} onClose={chat.close}>
+            <DiscussionThread
+              session={e}
+              testCaseId={ue.id}
+              myName={t}
+              myRole="dev"
+              aboutTester={devTab || null}
+              onSeen={discussionUnread.seen}
+              active={chat.visible}
+              actions={chat.actions}
+            />
+          </ChatDock>
+        )}
         <FocusModeModal
           open={W}
           onClose={() => V(false)}
@@ -14101,6 +14279,13 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
           sheetUrl={e.sheet_url || ""}
         />
         <TesterSampleFilesBar
+          chat={{
+            open: chat.open,
+            unread: (ue ? (discussionUnread.unread[ue.id] || 0) > 0 : false),
+            showButton: chat.mode === "panel" && !isPhone && !!ue && !otherOpen,
+            onToggle: () => chat.setOpen(!chat.open),
+            onClose: chat.close,
+          }}
           sessionId={e.id}
           overviewUrl={e.report_key ? managerUrl(e.id, e.report_key) : null}
           lowered={barHidden}
@@ -14133,6 +14318,8 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
               }}
             />
             <PhoneMoreSheet
+              onChat={ue && !otherOpen ? () => chat.setOpen(true) : null}
+              chatUnread={(ue ? (discussionUnread.unread[ue.id] || 0) > 0 : false)}
               open={phoneMoreOpen}
               onClose={() => setPhoneMoreOpen(false)}
               attention={attn}
@@ -16783,7 +16970,6 @@ function DevTestDetail({
   devStepNotes: dsn = [],
   onDevStepNote: onDsn = null,
   phone = false,
-  discussion = null,
 }) {
   let d = e;
   let c = t || {};
@@ -17010,7 +17196,6 @@ function DevTestDetail({
                     </div>
                   </div>
                 )}
-                {discussion}
               </div>
             </div>
           </div>
