@@ -26,6 +26,7 @@ import {
   systemLineText, canEdit, canDelete, validateBody, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
   chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey, startsGroup,
 } from "./discussion-logic.js";
+import { testAddress, autoRole, LAST_ROLE_KEY } from "./link-logic.js";
 import {
   Clock,
   CircleCheck,
@@ -5263,31 +5264,41 @@ var withDeepLink = (url) => {
   let { test, tab } = deepLinkParams();
   return url + (test ? `&test=${encodeURIComponent(test)}` : "") + (tab ? `&tab=${encodeURIComponent(tab)}` : "");
 };
-// Opens the linked test once the portal has loaded its tests, then tidies the address bar.
-function useOpenLinkedTest(testCases, tabNames, selectTest, setTab) {
+// Opens the linked test once the portal has loaded its tests. After that, keeps the address bar
+// on the open test (and tester tab), so the browser's own URL can be copied and shared, and a
+// reload comes back to the same test. Returns a ref holding a linked test still waiting for its
+// tab to switch: tab-change effects open it instead of the tab's first test.
+function useOpenLinkedTest(testCases, tabNames, selectTest, setTab, { sessionId, role, selectedId, tab }) {
   let done = useRef(false);
+  let pending = useRef(null);
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_ROLE_KEY(sessionId), role);
+    } catch {}
+  }, [sessionId, role]);
   useEffect(() => {
     if (done.current || !testCases?.length) return;
-    let { test, tab } = deepLinkParams();
-    if (!test && !tab) {
-      done.current = true;
-      return;
-    }
-    if (tab && tabNames?.length && !tabNames.includes(tab)) {
-      // tab list not ready yet, or unknown tab: still open the test
-    }
-    if (tab && tabNames?.includes(tab)) setTab(tab);
+    let { test, tab: linkTab } = deepLinkParams();
+    done.current = true;
+    if (!test && !linkTab) return;
+    let hit = null;
     if (test) {
       let t = test.toLowerCase();
-      let hit = testCases.find((r) => String(r.test_id || "").toLowerCase() === t) || testCases.find((r) => r.id === test);
-      if (hit) selectTest(hit.id);
+      hit = testCases.find((r) => String(r.test_id || "").toLowerCase() === t) || testCases.find((r) => r.id === test);
     }
-    done.current = true;
-    let e = new URLSearchParams(window.location.search);
-    e.delete("test");
-    e.delete("tab");
-    window.history.replaceState(null, "", `${window.location.pathname}?${e.toString()}`);
+    if (linkTab && tabNames?.includes(linkTab) && linkTab !== tab) {
+      pending.current = hit?.id || null;
+      setTab(linkTab);
+    }
+    if (hit) selectTest(hit.id);
   }, [testCases, tabNames]);
+  useEffect(() => {
+    if (!done.current) return;
+    let tc = (testCases || []).find((r) => r.id === selectedId);
+    let next = window.location.pathname + testAddress({ sessionId, testId: tc?.test_id || "", tab });
+    if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, "", next);
+  }, [selectedId, tab, testCases]);
+  return pending;
 }
 // Set by the portals so each test header can offer "Copy link".
 var TestLinkContext = createContext(null);
@@ -9626,6 +9637,20 @@ function PortalPicker({ sessionId: e }) {
           return;
         }
         o(h);
+        // Already signed in here (e.g. a reload, or a shared test link): reopen that role.
+        let saved = { tester: false, dev: false };
+        let last = null;
+        try {
+          saved.tester = !!JSON.parse(localStorage.getItem(`uat-pro-tester-${e}`) || "{}").name;
+          saved.dev = !!JSON.parse(localStorage.getItem(`uat-pro-dev-${e}`) || "{}").name;
+          last = localStorage.getItem(LAST_ROLE_KEY(e));
+        } catch {}
+        let role = saved.tester || saved.dev ? autoRole({ access: await myAccess(e).catch(() => []), saved, last }) : null;
+        if (p) return;
+        if (role) {
+          window.history.replaceState(null, "", withDeepLink(portalUrl(role, e)));
+          l(role);
+        }
         a("choose");
       }
     })();
@@ -10780,7 +10805,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
   }, [isNarrow, previewOn]);
   let [attn, setAttn] = useState({ unread: 0, readme: false, files: false, hasReadme: false, hasFiles: false });
   usePortalTabTitle(e, "Tester");
-  useOpenLinkedTest(r, testerTabNames(e.testers, allF), g, setViewTab);
+  let linkPending = useOpenLinkedTest(r, testerTabNames(e.testers, allF), g, setViewTab, { sessionId: e.id, role: "tester", selectedId: x, tab: viewTab });
   useSearchShortcut(() => M(true), () => m(true), () => {
     k("");
     m(false);
@@ -11268,6 +11293,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
   useEffect(() => {
     if (prevViewTab.current === viewTab) return;
     prevViewTab.current = viewTab;
+    if (linkPending.current) return;
     if (T === "mine" && H.length) g(H[0].id);
   }, [viewTab]);
   // Switching to another tester's tab: their list loads with its first test already open.
@@ -11275,6 +11301,11 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
   useEffect(() => {
     if (firstTabRun.current) {
       firstTabRun.current = false;
+      return;
+    }
+    if (linkPending.current) {
+      g(linkPending.current);
+      linkPending.current = null;
       return;
     }
     if (H.length) g(H[0].id);
@@ -13822,7 +13853,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
   }, [isNarrow, previewOn]);
   let [attn, setAttn] = useState({ unread: 0, readme: false, files: false, hasReadme: false, hasFiles: false });
   usePortalTabTitle(e, "Dev");
-  useOpenLinkedTest(r, testerTabNames(e.testers, allF), g, setDevTab);
+  useOpenLinkedTest(r, testerTabNames(e.testers, allF), g, setDevTab, { sessionId: e.id, role: "dev", selectedId: x, tab: devTab });
   useSearchShortcut(() => A(true), () => m(true), () => {
     k("");
     m(false);
