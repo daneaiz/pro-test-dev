@@ -12684,7 +12684,6 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
   }, [active, d.loading, count, testCaseId]);
   let people = sessionPeople(session);
   let draftErr = validateBody(draft);
-  let live = d.messages.filter((m) => m.kind === "message" && !m.deleted_at).length;
   let send = async () => {
     if (busy || draftErr) return;
     setBusy(true);
@@ -12715,7 +12714,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
       <div className="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 border-b border-gray-800">
         <div className="flex-1 min-w-0">
           <div className="text-sm font-semibold text-gray-100">
-            Discussion {live > 0 && <span className="font-normal text-gray-500">{live}</span>}
+            Discussion
           </div>
         </div>
         {actions}
