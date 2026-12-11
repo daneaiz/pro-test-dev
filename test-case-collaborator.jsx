@@ -14582,20 +14582,29 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
   // Discussion threads: off by default; loaded only when ticked (team-only rules apply).
   let [withDiscussion, setWithDiscussion] = useState(false);
   let [discussion, setDiscussion] = useState(null);
+  let [discussionFailed, setDiscussionFailed] = useState(false);
   useEffect(() => {
     if (!withDiscussion || !sid || discussion) return;
+    setDiscussionFailed(false);
     supabase
       .from("test_case_messages")
       .select("*")
       .eq("session_id", sid)
       .order("created_at", { ascending: true })
       .then(({ data, error }) => {
+        if (error) {
+          console.error("Discussion load failed:", error);
+          setDiscussionFailed(true);
+          return;
+        }
         let byTest = {};
-        (error ? [] : data || []).forEach((m) => (byTest[m.test_case_id] ||= []).push(m));
+        (data || []).forEach((m) => (byTest[m.test_case_id] ||= []).push(m));
         setDiscussion(Object.fromEntries(Object.entries(byTest).map(([k, v]) => [k, discussionExportLines(v)]).filter(([, v]) => v.length)));
       });
   }, [withDiscussion, sid]);
   let discForExport = withDiscussion ? discussion || {} : {};
+  // Don't export without the discussion the user asked for.
+  let discussionPending = withDiscussion && !!sid && !discussion;
   useEffect(() => {
     if (!sid) return;
     supabase
@@ -14607,7 +14616,7 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
   }, [sid]);
   let g = x.reduce((C, m) => C + (m.f.screenshots || []).length, 0);
   let v = async () => {
-    if (!x.length || p) return;
+    if (!x.length || p || discussionPending) return;
     _("");
     let C = d === "pdf" ? window.open("", "_blank") : null;
     if (C) {
@@ -14729,6 +14738,10 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
                 <span className="flex-1 min-w-0">
                   <span className="block text-gray-100">Include discussion</span>
                   <span className="block text-[11px] text-gray-500 leading-snug">Each test’s conversation, after its notes</span>
+                  {discussionPending && !discussionFailed && <span className="block text-[11px] text-gray-400 leading-snug">Loading discussion…</span>}
+                  {discussionPending && discussionFailed && (
+                    <span className="block text-[11px] text-amber-300 leading-snug">Couldn’t load the discussion. Untick and tick again to retry.</span>
+                  )}
                 </span>
               </label>
             </div>
@@ -14765,7 +14778,7 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
           </button>
           <button
             onClick={v}
-            disabled={!x.length || !!p}
+            disabled={!x.length || !!p || discussionPending}
             className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm rounded-sm font-medium bg-emerald-600 text-gray-950 hover:bg-emerald-500 disabled:bg-gray-700 disabled:text-gray-500"
           >
             <FileUp className="w-4 h-4" /> {p ? "Exporting…" : "Export"}

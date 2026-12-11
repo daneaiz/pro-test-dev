@@ -24,6 +24,7 @@ const uid = async (c) => (await c.auth.getUser()).data.user.id;
 
 const sid = crypto.randomUUID();
 const tc1 = crypto.randomUUID(), tc2 = crypto.randomUUID(), tc3 = crypto.randomUUID(), tc4 = crypto.randomUUID();
+const tc5 = crypto.randomUUID(), tc6 = crypto.randomUUID();
 const OTHER_SESSION_TEST = 'aaaaaaaa-0000-0000-0000-000000000001'; // "Rehearsal A" on the spare project
 const reportKey = 'rk-' + crypto.randomUUID();
 let db, admin, tess, tom, dev, viewer, stranger;
@@ -50,7 +51,7 @@ before(async () => {
   assert.ifError(r.error);
   r = await admin.from('session_secrets').upsert({ session_id: sid, tester_code: '1357', developer_code: '2468', report_key: reportKey });
   assert.ifError(r.error);
-  r = await admin.from('test_cases').insert([tc1, tc2, tc3, tc4].map((id, i) => ({ id, session_id: sid, position: i + 1, title: `T${i + 1}` })));
+  r = await admin.from('test_cases').insert([tc1, tc2, tc3, tc4, tc5, tc6].map((id, i) => ({ id, session_id: sid, position: i + 1, title: `T${i + 1}` })));
   assert.ifError(r.error);
   [tess, tom, dev, viewer, stranger] = await Promise.all([signedIn(), signedIn(), signedIn(), signedIn(), signedIn()]);
   assert.equal((await tess.rpc('join_session', { sid, as_role: 'tester', code: '1357' })).data, true);
@@ -217,6 +218,33 @@ test('developer marking ready to retest writes "fixed:ready"; unmarking writes "
   assert.ifError(r.error);
   devLines = (await systemLines(tc1)).filter((l) => l.author_name === 'Dev');
   assert.equal(devLines.at(-1).body, 'cleared');
+});
+
+test('nobody can write status lines directly', async () => {
+  const args = { sid, tcid: tc5, who: 'Fake', who_role: 'dev', about: null, what: 'fixed:ready' };
+  for (const c of [tess, viewer, stranger]) {
+    const { error } = await c.rpc('discussion_status_line', args);
+    assert.ok(error, 'expected the call to be refused');
+  }
+  assert.equal((await systemLines(tc5)).length, 0);
+});
+
+test('developer removing a note-only row writes no status line', async () => {
+  let r = await dev.from('done_marks').upsert({ test_case_id: tc5, session_id: sid, developer_name: 'Dev', status: null, note: 'looking' });
+  assert.ifError(r.error);
+  r = await dev.from('done_marks').delete().eq('test_case_id', tc5).eq('developer_name', 'Dev');
+  assert.ifError(r.error);
+  assert.equal((await systemLines(tc5)).length, 0);
+});
+
+test('developer clearing their mark but keeping a note writes "cleared"', async () => {
+  let r = await dev.from('done_marks').upsert({ test_case_id: tc6, session_id: sid, developer_name: 'Dev', status: 'in_progress', note: 'on it' });
+  assert.ifError(r.error);
+  r = await dev.from('done_marks').upsert({ test_case_id: tc6, session_id: sid, developer_name: 'Dev', status: null, note: 'on it' });
+  assert.ifError(r.error);
+  const lines = await systemLines(tc6);
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].body, 'cleared');
 });
 
 // ── Unread ──────────────────────────────────────────────────────────────────

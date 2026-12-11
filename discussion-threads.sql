@@ -6,10 +6,14 @@
 -- to the thread by triggers on findings and done_marks.
 --
 -- Needs security-upgrade.sql first. Run once in the Supabase SQL Editor. Safe to re-run.
+-- Release order: apply this BEFORE publishing the app version that shows discussions.
 
 begin;
 
 -- ─── Tables ─────────────────────────────────────────────────────────────────
+
+-- The status-line trigger reads done_marks.fix_stage, which older databases may not have yet.
+alter table public.done_marks add column if not exists fix_stage text;
 
 create table if not exists public.test_case_messages (
   id uuid primary key default gen_random_uuid(),
@@ -177,7 +181,7 @@ $$;
 
 revoke all on function public.has_session_role(uuid, text), public.test_in_session(uuid, uuid),
   public.discussion_edit(uuid, text), public.discussion_delete(uuid),
-  public.discussion_mark_read(uuid, uuid, text, text), public.discussion_unread(uuid, text, text) from public;
+  public.discussion_mark_read(uuid, uuid, text, text), public.discussion_unread(uuid, text, text) from public, anon;
 grant execute on function public.has_session_role(uuid, text), public.test_in_session(uuid, uuid),
   public.discussion_edit(uuid, text), public.discussion_delete(uuid),
   public.discussion_mark_read(uuid, uuid, text, text), public.discussion_unread(uuid, text, text) to authenticated;
@@ -202,7 +206,8 @@ begin
   end if;
 end;
 $$;
-revoke all on function public.discussion_status_line(uuid, uuid, text, text, text, text) from public;
+-- Only the triggers below may call this; Supabase can grant new functions to anon/authenticated by default.
+revoke all on function public.discussion_status_line(uuid, uuid, text, text, text, text) from public, anon, authenticated;
 
 -- Tester results. Only changes made from a tester/developer seat (not admin imports) are shown.
 create or replace function public.discussion_on_finding() returns trigger
@@ -240,7 +245,11 @@ begin
   if tg_op = 'UPDATE' and new.status is not distinct from old.status and new.fix_stage is not distinct from old.fix_stage then
     return null;
   end if;
-  if tg_op = 'DELETE' then
+  if tg_op = 'DELETE' or r.status is null then
+    -- Only say "removed" when there was a mark to remove (not for a note-only row).
+    if tg_op = 'INSERT' or old.status is null then
+      return null;
+    end if;
     what := 'cleared';
   elsif r.status = 'in_progress' then
     what := 'in_progress';
