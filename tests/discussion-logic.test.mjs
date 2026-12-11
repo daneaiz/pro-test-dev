@@ -62,3 +62,11 @@ test('unreadMap', () => {
   assert.deepEqual(unreadMap([{ test_case_id: 'a', unread: 2 }, { test_case_id: 'b', unread: 1 }]), { a: 2, b: 1 });
   assert.deepEqual(unreadMap(null), {});
 });
+
+test('mentions in discussion use sendPings field "Discussion": newlyMentioned finds @Tess once', async () => {
+  const { newlyMentioned, mentionCount } = await import('../discussion-logic.js');
+  assert.deepEqual(newlyMentioned('', "@Tess's notes", ['Tess', 'Tom']), ['Tess']);
+  assert.deepEqual(newlyMentioned('', '@Sam', ['Samantha']), []); // half-typed name pings nobody
+  assert.equal(mentionCount('hi @Tess and @tess again ', 'Tess'), 2);
+  assert.deepEqual(newlyMentioned('@Tess hi', '@Tess hi, @Tess ', ['Tess']), ['Tess']);
+});

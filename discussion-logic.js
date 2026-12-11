@@ -52,3 +52,13 @@ export function aboutLabel(msg, viewerName) {
 export function unreadMap(rows) {
   return Object.fromEntries((rows || []).map((r) => [r.test_case_id, r.unread]));
 }
+
+// @mentions (moved from test-case-collaborator.jsx, unchanged). A mention only counts once something
+// follows the name (a space, punctuation or a new line), so half-typed names like "@Sam" don't ping.
+const escapeRe = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const mentionCount = (e, t) => {
+  if (!e || !e.includes('@')) return 0;
+  const a = new RegExp(`(^|[^\\w@])@${escapeRe(t)}(?=[^\\w])`, 'gi');
+  return (e.match(a) || []).length;
+};
+export const newlyMentioned = (e, t, a) => a.filter((r) => mentionCount(t, r) > mentionCount(e, r));

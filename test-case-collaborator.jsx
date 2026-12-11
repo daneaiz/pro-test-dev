@@ -21,7 +21,7 @@ import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalHyperlink, BorderStyle } from "docx";
 import { createClient } from "@supabase/supabase-js";
-import { systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap } from "./discussion-logic.js";
+import { systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned } from "./discussion-logic.js";
 import {
   Clock,
   CircleCheck,
@@ -423,15 +423,10 @@ var sessionPeople = (e) => {
   });
   return t;
 };
-var escapeRe = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // A mention only counts once something follows the name (a space, punctuation or a new line),
 // so half-typed names like "@Sam" (on the way to "@Samantha") don't ping anyone.
-var mentionCount = (e, t) => {
-  if (!e || !e.includes("@")) return 0;
-  let a = new RegExp(`(^|[^\\w@])@${escapeRe(t)}(?=[^\\w])`, "gi");
-  return (e.match(a) || []).length;
-};
-var newlyMentioned = (e, t, a) => a.filter((r) => mentionCount(t, r) > mentionCount(e, r));
+// mentionCount / newlyMentioned live in discussion-logic.js (shared with tests).
+var escapeRe = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 var pingSnippet = (e, t) => {
   let a = String(e || "");
   let r = a.toLowerCase().indexOf("@" + t.toLowerCase());
@@ -10688,6 +10683,7 @@ function TesterTabBar({ names, active, onSelect, me, stats, lockOthers = false, 
 }
 var getTesterStatus = (e) => TESTER_STATUSES.find((t) => t.value === e) || TESTER_STATUSES[0];
 function TesterPortal({ session: e, myName: t, onLogout: a }) {
+  let discussionUnread = useDiscussionUnread(e?.id, t, "tester");
   let [r, o] = useState([]);
   // All testers' findings, grouped by tester. Edits only ever go to my own slot (t).
   let [allF, setAllF] = useState({});
@@ -11300,6 +11296,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
         {previewUrl && <PreviewPanel url={previewUrl} onClose={() => setPreviewUrl(null)} onNavigate={setPreviewUrl} />}
         <div className={previewUrl ? "hidden" : "contents"}>
         <TesterSidebar
+          unread={discussionUnread.unread}
           optionsSignal={optionsSignal}
           listGrouped={listGrouped}
           setListGrouped={setListGrouped}
@@ -11389,7 +11386,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
               onBackToMine={() => setViewTab(t)}
               devMarks={i[P.id] || []}
               devStepNotes={devStepNotes.forTester(P.id, viewTab)}
-              discussion={<DiscussionThread session={e} testCaseId={P.id} myName={t} myRole="tester" aboutTester={viewTab || t} />}
+              discussion={<DiscussionThread session={e} testCaseId={P.id} myName={t} myRole="tester" aboutTester={viewTab || t} onSeen={discussionUnread.seen} />}
               isSaving={!readOnly && ne.has(P.id)}
               isUploading={ie.has(P.id)}
               screenshotErrors={pe[P.id] || null}
@@ -11872,6 +11869,7 @@ function TesterSidebar({
   scope: k,
   setScope: C,
   focusedIds: m,
+  unread = {},
   onClearFocus: f,
   onOpenFocusModal: w,
   baseUrl: T,
@@ -11944,6 +11942,11 @@ function TesterSidebar({
             title="Steps or expected results changed in the sheet since you last worked on this test"
           >
             <Pencil className="w-3.5 h-3.5" />
+          </span>
+        )}
+        {unread[O.id] > 0 && (
+          <span className="flex-shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-sm bg-emerald-500/20 text-emerald-300" title="New messages in the discussion">
+            {unread[O.id]} new
           </span>
         )}
         {ue && (
@@ -12719,6 +12722,35 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
     </div>
   );
 }
+// "N new" badges: unread discussion messages per test for this person (discussion_unread in the database).
+function useDiscussionUnread(sessionId, myName, myRole) {
+  let [unread, setUnread] = useState({});
+  useEffect(() => {
+    if (!sessionId || !myName) return;
+    let gone = false;
+    let timer = null;
+    let load = () =>
+      supabase.rpc("discussion_unread", { sid: sessionId, reader: myName, reader_role: myRole }).then(({ data, error }) => {
+        if (!gone && !error) setUnread(unreadMap(data));
+      });
+    load();
+    let later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, 400);
+    };
+    let ch = supabase
+      .channel(`discussion-unread-${sessionId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "test_case_messages", filter: `session_id=eq.${sessionId}` }, later)
+      .subscribe();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      supabase.removeChannel(ch);
+    };
+  }, [sessionId, myName, myRole]);
+  let seen = (testCaseId) => setUnread((u) => (u[testCaseId] ? { ...u, [testCaseId]: 0 } : u));
+  return { unread, seen };
+}
 function TesterTestDetail({
   testCase: e,
   finding: t,
@@ -13467,6 +13499,7 @@ function DevEntry({ sessionId: e }) {
   }
 }
 function DevPortal({ session: e, myName: t, onLogout: a }) {
+  let discussionUnread = useDiscussionUnread(e?.id, t, "dev");
   let [r, o] = useState([]);
   // All testers' findings, grouped by tester; the bottom tabs pick whose results to show.
   let [allF, setAllF] = useState({});
@@ -13931,6 +13964,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
         {previewUrl && <PreviewPanel url={previewUrl} onClose={() => setPreviewUrl(null)} onNavigate={setPreviewUrl} />}
         <div className={previewUrl ? "hidden" : "contents"}>
         <DevSidebar
+          unread={discussionUnread.unread}
           optionsSignal={optionsSignal}
           reportLinkUrl={e.report_key ? reportUrl(e.id, e.report_key) : null}
           listGrouped={listGrouped}
@@ -14030,7 +14064,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
               onSetFixStage={($) => B(ue.id, "fixed", $)}
               onSetNote={($) => ne(ue.id, $)}
               devStepNotes={devStepNotes.forTester(ue.id, devTab)}
-              discussion={<DiscussionThread session={e} testCaseId={ue.id} myName={t} myRole="dev" aboutTester={devTab || null} />}
+              discussion={<DiscussionThread session={e} testCaseId={ue.id} myName={t} myRole="dev" aboutTester={devTab || null} onSeen={discussionUnread.seen} />}
               onDevStepNote={devStepNotes.ok ? ($, H) => devStepNotes.save(ue.id, t, $, H, devTab) : null}
             />
           ) : (
@@ -14741,6 +14775,7 @@ function DevSidebar({
   priorityFilter: priF = "All",
   setPriorityFilter: setPriF = () => {},
   focusedIds: C,
+  unread = {},
   onClearFocus: m,
   onOpenFocusModal: f,
   baseUrl: w,
@@ -14859,6 +14894,11 @@ function DevSidebar({
         {ue === "in_progress" && (
           <span className="flex-shrink-0 text-wip-400" title="You’re working on this">
             <Clock className="w-4 h-4" />
+          </span>
+        )}
+        {unread[D.id] > 0 && (
+          <span className="flex-shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-sm bg-emerald-500/20 text-emerald-300" title="New messages in the discussion">
+            {unread[D.id]} new
           </span>
         )}
         {/* One badge per other developer, coloured by their mark: orange = in progress,
