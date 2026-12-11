@@ -93,7 +93,8 @@ create policy "messages post" on public.test_case_messages for insert to authent
   with check (
     kind = 'message'
     and author_user_id = auth.uid()
-    and public.has_session_role(session_id, author_role)
+    -- A tester/developer seat, or an admin using the tester/developer screens.
+    and (public.has_session_role(session_id, author_role) or public.is_admin())
     and public.test_in_session(test_case_id, session_id)
     and body ~ '\S'
     and length(body) <= 4000

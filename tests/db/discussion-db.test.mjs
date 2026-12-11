@@ -98,6 +98,12 @@ test('stranger cannot read messages', async () => {
   assert.ok(p.error);
 });
 
+test('admin can post from a tester screen without joining as tester', async () => {
+  const r = await post(admin, { test_case_id: tc1, author_name: 'Tess', body: 'admin posting as tester' });
+  assert.ifError(r.error);
+  assert.equal(r.data.author_user_id, await uid(admin));
+});
+
 test('blank message is refused', async () => {
   assert.ok((await post(tess, { body: '   \n ' })).error);
 });
