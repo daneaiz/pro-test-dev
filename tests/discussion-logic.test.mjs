@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EDIT_WINDOW_MS, MAX_BODY, systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap,
-  chatMode, shouldPopup, popupText, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
+  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
 } from '../discussion-logic.js';
 
 const tester = (body) => ({ author_name: 'Tess', author_role: 'tester', body });
@@ -129,4 +129,12 @@ test('popupText: several messages are grouped, tests listed once in arrival orde
     { test_case_id: 't4', author_name: 'Tom', body: 'c' },
   ];
   assert.equal(popupText(items, label), '3 new messages on T-4, T-7');
+});
+
+test('popupSpot: keeps the pop-up clear of an open chat panel or sheet', () => {
+  assert.equal(popupSpot({ mode: 'column', open: false, phone: false }), 'center');
+  assert.equal(popupSpot({ mode: 'panel', open: false, phone: false }), 'center');
+  assert.equal(popupSpot({ mode: 'panel', open: true, phone: false }), 'left');
+  assert.equal(popupSpot({ mode: 'panel', open: false, phone: true }), 'center');
+  assert.equal(popupSpot({ mode: 'panel', open: true, phone: true }), 'top');
 });

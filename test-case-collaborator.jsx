@@ -24,7 +24,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalH
 import { createClient } from "@supabase/supabase-js";
 import {
   systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
-  chatMode, shouldPopup, popupText, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
+  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
 } from "./discussion-logic.js";
 import {
   Clock,
@@ -11476,6 +11476,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
         <DiscussionPopup
           popup={popups.popup}
           phone={isPhone}
+          spot={popupSpot({ mode: chat.mode, open: chat.open, phone: isPhone })}
           onDismiss={popups.dismiss}
           onOpen={() => {
             setOtherOpen(false);
@@ -12873,12 +12874,14 @@ function useDiscussionPopups({ sessionId, testCases, currentTestId, chatVisible 
   }, [sessionId, dismiss]);
   return { popup, dismiss };
 }
-function DiscussionPopup({ popup, onOpen, onDismiss, phone = false }) {
+function DiscussionPopup({ popup, onOpen, onDismiss, spot = "center", phone = false }) {
   if (!popup) return null;
+  let where =
+    spot === "top" ? "top-3 left-1/2 -translate-x-1/2" : spot === "left" ? "left-4 bottom-16 !max-w-[min(24rem,calc(100vw-540px))]" : `left-1/2 -translate-x-1/2 ${phone ? "bottom-24" : "bottom-16"}`;
   return (
     <div
       role="status"
-      className={`fixed z-40 left-1/2 -translate-x-1/2 ${phone ? "bottom-24" : "bottom-16"} w-max max-w-[min(24rem,calc(100vw-32px))] pl-3 pr-1.5 py-1.5 text-xs rounded-sm border border-gray-700 bg-gray-900 text-gray-100 shadow-2xl flex items-center gap-2`}
+      className={`fixed z-40 ${where} w-max max-w-[min(24rem,calc(100vw-32px))] pl-3 pr-1.5 py-1.5 text-xs rounded-sm border border-gray-700 bg-gray-900 text-gray-100 shadow-2xl flex items-center gap-2`}
     >
       <MessageSquare className="w-4 h-4 text-gray-400 flex-shrink-0" />
       <span className="min-w-0 truncate">{popup.text}</span>
@@ -12905,7 +12908,7 @@ function ChatDock({ mode, open, onClose, children }) {
     ? `fixed z-40 bottom-0 right-0 sm:top-0 sm:right-11 w-full sm:w-[28rem] max-sm:h-[88dvh] max-sm:rounded-t-[6px] max-sm:border-t max-sm:border-l-0 flex flex-col bg-gray-900 border-l border-gray-700 shadow-2xl transition-transform duration-300 ease-out ${open ? "translate-x-0" : "max-sm:translate-y-[105%] sm:translate-x-[calc(100%+120px)] pointer-events-none"}`
     : "w-[340px] flex-shrink-0 min-h-0 flex flex-col bg-gray-900 border-l border-gray-800";
   return (
-    <aside className={cls} aria-label="Discussion" aria-hidden={panel && !open ? true : undefined}>
+    <aside className={cls} aria-label="Discussion" aria-hidden={panel && !open ? true : undefined} inert={panel && !open ? "" : undefined}>
       {children}
     </aside>
   );
@@ -14341,6 +14344,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
         <DiscussionPopup
           popup={popups.popup}
           phone={isPhone}
+          spot={popupSpot({ mode: chat.mode, open: chat.open, phone: isPhone })}
           onDismiss={popups.dismiss}
           onOpen={() => {
             setOtherOpen(false);

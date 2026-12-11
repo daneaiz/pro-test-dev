@@ -109,3 +109,6 @@ export const popupText = (items, labelOf) => {
   const labels = [...new Set(items.map((m) => m.test_case_id))].map(labelOf);
   return `${items.length} new messages on ${labels.join(', ')}`;
 };
+
+// Where the pop-up goes so it never covers an open chat: beside the panel, or at the top on phones.
+export const popupSpot = ({ mode, open, phone }) => (mode === 'panel' && open ? (phone ? 'top' : 'left') : 'center');
