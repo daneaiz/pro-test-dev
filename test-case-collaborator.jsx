@@ -12732,8 +12732,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
             </div>
           ) : (
             <div key={m.id} className="px-3 py-2 border border-gray-800 rounded-sm bg-gray-950">
-              <div className="flex items-baseline gap-2 text-[11px] text-gray-500">
-                <div className="flex-1 min-w-0 flex items-baseline gap-1.5 flex-wrap">
+              <div className="flex items-baseline gap-1.5 flex-wrap text-[11px] text-gray-500">
                 <span className="text-[13px] font-medium text-gray-200">{m.author_name}</span>
                 {[roleLabel(m.author_role), timeAgo(m.created_at), aboutLabel(m, myName), m.edited_at && !m.deleted_at ? "Edited" : null]
                   .filter(Boolean)
@@ -12743,17 +12742,6 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
                       {part}
                     </span>
                   ))}
-                </div>
-                {editing?.id !== m.id && canEdit(m, me, now) && (
-                  <button className="hover:text-gray-200" onClick={() => setEditing({ id: m.id, body: m.body })}>
-                    Edit
-                  </button>
-                )}
-                {editing?.id !== m.id && canDelete(m, me) && (
-                  <button className="hover:text-red-300" onClick={() => setConfirmDel(m.id)}>
-                    Delete
-                  </button>
-                )}
               </div>
               {m.deleted_at ? (
                 <div className="mt-1 text-sm italic text-gray-500">Message deleted</div>
@@ -12778,6 +12766,20 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
               ) : (
                 <div className="mt-1 text-sm text-gray-100 whitespace-pre-wrap break-words">
                   <MentionText text={m.body} />
+                </div>
+              )}
+              {editing?.id !== m.id && (canEdit(m, me, now) || canDelete(m, me)) && (
+                <div className="mt-1.5 flex justify-end gap-3 text-[11px] text-gray-500">
+                  {canEdit(m, me, now) && (
+                    <button className="hover:text-gray-200" onClick={() => setEditing({ id: m.id, body: m.body })}>
+                      Edit
+                    </button>
+                  )}
+                  {canDelete(m, me) && (
+                    <button className="hover:text-red-300" onClick={() => setConfirmDel(m.id)}>
+                      Delete
+                    </button>
+                  )}
                 </div>
               )}
             </div>
