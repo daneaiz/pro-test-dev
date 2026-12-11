@@ -62,3 +62,17 @@ export const mentionCount = (e, t) => {
   return (e.match(a) || []).length;
 };
 export const newlyMentioned = (e, t, a) => a.filter((r) => mentionCount(t, r) > mentionCount(e, r));
+
+// Export ("Include discussion"): one line per message, oldest first; deleted messages left out.
+const defaultExportDate = (iso) =>
+  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+export function discussionExportLines(rows, fmtDate = defaultExportDate) {
+  return [...(rows || [])]
+    .filter((m) => !m.deleted_at)
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
+    .map((m) =>
+      m.kind === 'system'
+        ? `${systemLineText(m)} (${fmtDate(m.created_at)})`
+        : `${m.author_name} (${m.author_role === 'dev' ? 'Developer' : 'Tester'}), ${fmtDate(m.created_at)}: ${m.body}`,
+    );
+}

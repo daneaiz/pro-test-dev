@@ -70,3 +70,20 @@ test('mentions in discussion use sendPings field "Discussion": newlyMentioned fi
   assert.equal(mentionCount('hi @Tess and @tess again ', 'Tess'), 2);
   assert.deepEqual(newlyMentioned('@Tess hi', '@Tess hi, @Tess ', ['Tess']), ['Tess']);
 });
+
+test('discussionExportLines: oldest first, deleted left out, system lines plain', async () => {
+  const { discussionExportLines } = await import('../discussion-logic.js');
+  const rows = [
+    { kind: 'message', author_name: 'Dev', author_role: 'dev', body: 'On it', created_at: '2026-12-11T10:05:00Z' },
+    { kind: 'message', author_name: 'Tess', author_role: 'tester', body: 'Broken\non Safari', created_at: '2026-12-11T10:00:00Z' },
+    { kind: 'message', author_name: 'Tom', author_role: 'tester', body: '', deleted_at: '2026-12-11T10:06:00Z', created_at: '2026-12-11T10:04:00Z' },
+    { kind: 'system', author_name: 'Dev', author_role: 'dev', body: 'fixed:ready', created_at: '2026-12-11T10:10:00Z' },
+  ];
+  const fmt = (iso) => iso.slice(11, 16);
+  assert.deepEqual(discussionExportLines(rows, fmt), [
+    'Tess (Tester), 10:00: Broken\non Safari',
+    'Dev (Developer), 10:05: On it',
+    'Dev marked Fixed, ready to re-test (10:10)',
+  ]);
+  assert.deepEqual(discussionExportLines([], fmt), []);
+});

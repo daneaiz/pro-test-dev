@@ -21,7 +21,7 @@ import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalHyperlink, BorderStyle } from "docx";
 import { createClient } from "@supabase/supabase-js";
-import { systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned } from "./discussion-logic.js";
+import { systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned, discussionExportLines } from "./discussion-logic.js";
 import {
   Clock,
   CircleCheck,
@@ -14332,7 +14332,7 @@ var otherFindingsDocx = (others) => {
   });
   return out;
 };
-var buildIssuesHtml = (e, t, a, others = []) => {
+var buildIssuesHtml = (e, t, a, others = [], discussion = {}) => {
   let r = (c) => exportFmt(c);
   let o = (c) => {
     let p = getTesterStatus(c);
@@ -14367,6 +14367,7 @@ ${c.steps.length ? `<h3>Steps</h3><ol class="checks">${c.steps.map((g) => l(g, S
 ${h.expected_result ? `<h3>Expected result</h3>${c.expectedItems ? `${c.expectedIntro ? `<p>${r(c.expectedIntro)}</p>` : ""}<ul class="checks">${c.expectedItems.map((g) => l(g, EXP_MARK)).join("")}</ul>` : `<p class="exp">${r(h.expected_result)}</p>`}` : ""}
 ${b.notes ? `<h3>Tester notes</h3><p class="box">${r(b.notes)}</p>` : ""}
 ${b.other_observations ? `<h3>Other observations</h3><p class="box">${r(b.other_observations)}</p>` : ""}
+${(discussion[h.id] || []).length ? `<h3>Discussion</h3><div class="box">${discussion[h.id].map((g) => `<p>${r(g)}</p>`).join("")}</div>` : ""}
 ${x ? `<h3>Screen recordings</h3><ul class="links">${x}</ul>` : ""}
 ${I ? `<h3>Screenshots</h3>${I}` : ""}
 </section>`;
@@ -14411,7 +14412,7 @@ ${i}
 ${otherFindingsHtml(others)}
 </body></html>`;
 };
-var buildIssuesDocx = async (e, t, a, others = []) => {
+var buildIssuesDocx = async (e, t, a, others = [], discussion = {}) => {
   let r = (c, p = {}) => docxRuns(String(c ?? ""), p);
   let o = (c) => new Paragraph({ spacing: { before: 220, after: 60 }, children: [new TextRun({ text: c.toUpperCase(), bold: true, size: 16, color: "666666" })] });
   let s = (c, p) => {
@@ -14506,6 +14507,10 @@ var buildIssuesDocx = async (e, t, a, others = []) => {
       l.push(o("Other observations"));
       l.push(new Paragraph({ shading: { fill: "F5F5F5" }, children: r(h.other_observations) }));
     }
+    if ((discussion[p.id] || []).length) {
+      l.push(o("Discussion"));
+      discussion[p.id].forEach((g) => l.push(new Paragraph({ spacing: { after: 60 }, children: r(g) })));
+    }
     if ((h.recordings || []).length) {
       l.push(o("Screen recordings"));
       h.recordings.forEach((_) =>
@@ -14574,6 +14579,23 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
   let sid = t[0]?.session_id;
   let [others, setOthers] = useState(null);
   let [withOthers, setWithOthers] = useState(true);
+  // Discussion threads: off by default; loaded only when ticked (team-only rules apply).
+  let [withDiscussion, setWithDiscussion] = useState(false);
+  let [discussion, setDiscussion] = useState(null);
+  useEffect(() => {
+    if (!withDiscussion || !sid || discussion) return;
+    supabase
+      .from("test_case_messages")
+      .select("*")
+      .eq("session_id", sid)
+      .order("created_at", { ascending: true })
+      .then(({ data, error }) => {
+        let byTest = {};
+        (error ? [] : data || []).forEach((m) => (byTest[m.test_case_id] ||= []).push(m));
+        setDiscussion(Object.fromEntries(Object.entries(byTest).map(([k, v]) => [k, discussionExportLines(v)]).filter(([, v]) => v.length)));
+      });
+  }, [withDiscussion, sid]);
+  let discForExport = withDiscussion ? discussion || {} : {};
   useEffect(() => {
     if (!sid) return;
     supabase
@@ -14604,7 +14626,7 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
       }
       if (d === "pdf") {
         h("Opening print view…");
-        let T = buildIssuesHtml(x, e, m, withOthers ? others || [] : []);
+        let T = buildIssuesHtml(x, e, m, withOthers ? others || [] : [], discForExport);
         if (C) {
           C.document.open();
           C.document.write(T);
@@ -14621,7 +14643,7 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
         }
       } else {
         h("Building the document…");
-        let T = await buildIssuesDocx(x, e, m, withOthers ? others || [] : []);
+        let T = await buildIssuesDocx(x, e, m, withOthers ? others || [] : [], discForExport);
         downloadBlob(T, `${exportFileBase(e)}.docx`);
       }
       h(null);
@@ -14702,6 +14724,13 @@ function ExportIssuesModal({ sessionName: e, testCases: t, findings: a, visibleC
                   <span className="text-xs text-gray-500">{others.length}</span>
                 </label>
               )}
+              <label className="flex items-center gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-gray-800/50">
+                <input type="checkbox" checked={withDiscussion} onChange={() => setWithDiscussion(!withDiscussion)} className="accent-emerald-500 w-4 h-4" />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-gray-100">Include discussion</span>
+                  <span className="block text-[11px] text-gray-500 leading-snug">Each test’s conversation, after its notes</span>
+                </span>
+              </label>
             </div>
           </div>
           <div>
