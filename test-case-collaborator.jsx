@@ -12457,8 +12457,9 @@ function HeaderRight({ children, menu }) {
 // meta = "Last edit … · Saved", shown under the title.
 function DetailHeader({ tc, right, meta = null }) {
   return (
-    <div className="rd-detail-head flex-shrink-0 flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-3 border-b border-gray-800 bg-gray-900">
-      <div className="flex-1 min-w-0 basis-[260px]">
+    <div className="rd-detail-wrap flex-shrink-0 border-b border-gray-800 bg-gray-900">
+    <div className="rd-detail-head flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-3">
+      <div className="rd-detail-title flex-1 min-w-0 basis-[260px]">
         <TestCrumb tc={tc} />
         <h1 className="group mt-0.5 text-lg font-semibold leading-snug text-gray-100">
           {tc.title || "Untitled"}
@@ -12466,6 +12467,7 @@ function DetailHeader({ tc, right, meta = null }) {
         {meta && <div className="mt-1 flex items-center gap-x-3 gap-y-1 flex-wrap text-xs text-gray-500">{meta}</div>}
       </div>
       {right}
+    </div>
     </div>
   );
 }
