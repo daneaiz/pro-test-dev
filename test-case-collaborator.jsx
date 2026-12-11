@@ -80,7 +80,7 @@ import {
   Globe,
   ChevronUp,
   ChevronDown,
-  Info, PanelRightClose, PanelRightOpen, MessageSquare,
+  Info, PanelRightClose, Pin, MessageSquare,
 } from "lucide-react";
 var EDITION = "Pro";
 // A test build can point at another Supabase project: APP_SUPABASE_URL=... APP_SUPABASE_KEY=... npm run build
@@ -12926,7 +12926,7 @@ function ChatDockActions({ mode, wide, onHide, onPin, onClose }) {
     <div className="flex items-center gap-0.5">
       {wide && (
         <button className={btn} onClick={onPin} title="Show as column" aria-label="Show as column">
-          <PanelRightOpen className="w-4 h-4" />
+          <Pin className="w-4 h-4" />
         </button>
       )}
       <button className={btn} onClick={onClose} title="Close (Esc)" aria-label="Close discussion">

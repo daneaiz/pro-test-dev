@@ -14,7 +14,7 @@ const NAMES = {
   GripVertical: "drag_indicator", Pencil: "edit", Trash2: "delete", Upload: "upload",
   ArrowLeft: "arrow_back", Monitor: "desktop_windows", GitBranch: "fork_right", Bell: "notifications",
   AtSign: "alternate_email", List: "view_list", LayoutList: "view_agenda", Sun: "light_mode", Moon: "dark_mode", SlidersHorizontal: "tune", Link: "link", Ellipsis: "more_horiz", FileUp: "file_upload", Globe: "public", ChevronUp: "keyboard_arrow_up", ChevronDown: "keyboard_arrow_down", Info: "info",
-  PanelRightClose: "right_panel_close", PanelRightOpen: "right_panel_open", MessageSquare: "chat",
+  PanelRightClose: "right_panel_close", PanelRightOpen: "right_panel_open", MessageSquare: "chat", Pin: "keep",
 };
 
 // Lucide icons are sized with Tailwind classes like "w-4 h-4" (16px). Material Symbols glyphs
@@ -60,5 +60,5 @@ export const {
   Filter, Users, Eye, PanelLeftOpen, ChevronLeft, ChevronRight, Home, RotateCcw, Download, FileText,
   FileDown, Plus, Settings2, GripVertical, Pencil, Trash2, Upload, ArrowLeft, Monitor, GitBranch,
   Bell, AtSign, List, LayoutList, Sun, Moon, SlidersHorizontal, Link, Ellipsis, FileUp, Globe, ChevronUp, ChevronDown, Info,
-  PanelRightClose, PanelRightOpen, MessageSquare,
+  PanelRightClose, PanelRightOpen, MessageSquare, Pin,
 } = exp;
