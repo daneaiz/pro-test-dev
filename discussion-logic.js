@@ -112,3 +112,14 @@ export const composerKey = ({ key, meta, ctrl, shift, composing, touch }) => {
   if (key !== 'Enter' || composing || touch) return null;
   return meta || ctrl || shift ? 'newline' : 'send';
 };
+
+// Slack-style stacking: a message starts a new group (with its own name line) unless the one
+// before it is a message by the same person, in the same role, under 5 minutes earlier.
+export const GROUP_GAP_MS = 5 * 60 * 1000;
+export const startsGroup = (prev, msg) =>
+  !prev ||
+  prev.kind !== 'message' ||
+  msg.kind !== 'message' ||
+  prev.author_name !== msg.author_name ||
+  prev.author_role !== msg.author_role ||
+  new Date(msg.created_at) - new Date(prev.created_at) >= GROUP_GAP_MS;

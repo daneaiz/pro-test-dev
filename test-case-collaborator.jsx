@@ -24,7 +24,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalH
 import { createClient } from "@supabase/supabase-js";
 import {
   systemLineText, canEdit, canDelete, validateBody, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
-  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey,
+  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey, startsGroup,
 } from "./discussion-logic.js";
 import {
   Clock,
@@ -12719,30 +12719,52 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
         </div>
         {actions}
       </div>
-      <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col gap-2">
+      <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col">
         {d.error && <div className="text-xs text-red-300">{d.error}</div>}
         {d.loading && <div className="text-sm text-gray-500">Loading…</div>}
         {!d.loading && d.messages.length === 0 && <div className="text-sm text-gray-500">Nothing on this test yet. Ask a question or share what you’re seeing.</div>}
-        {d.messages.map((m) =>
-          m.kind === "system" ? (
-            <div key={m.id} className="text-[11px] text-gray-500 px-1">
-              {systemLineText(m)} · {timeAgo(m.created_at)}
-            </div>
-          ) : (
-            <div key={m.id} className={`px-3 py-2 border rounded-sm ${m.author_role === "dev" ? "border-dev-800 bg-dev-950" : "border-gray-800 bg-gray-950"}`}>
-              <div className="flex items-baseline gap-1.5 flex-wrap text-[11px] text-gray-500">
-                <span className="text-[13px] font-medium text-gray-200">{m.author_name}</span>
-                {[roleLabel(m.author_role), timeAgo(m.created_at), m.edited_at && !m.deleted_at ? "Edited" : null]
-                  .filter(Boolean)
-                  .map((part, idx) => (
-                    <span key={idx} className={`whitespace-nowrap ${idx === 0 && m.author_role === "dev" ? "text-dev-300" : ""}`}>
-                      {idx > 0 && <span aria-hidden="true" className="mr-1.5">·</span>}
-                      {part}
-                    </span>
-                  ))}
+        {d.messages.map((m, idx) => {
+          let start = startsGroup(d.messages[idx - 1], m);
+          if (m.kind === "system")
+            return (
+              <div key={m.id} className={`text-[11px] text-gray-500 ${idx ? "mt-3" : ""}`}>
+                {systemLineText(m)} · {timeAgo(m.created_at)}
               </div>
+            );
+          let mayEdit = canEdit(m, me, now);
+          let mayDelete = canDelete(m, me);
+          let tools = editing?.id !== m.id && (mayEdit || mayDelete) && (
+            <div
+              className={
+                isTouch
+                  ? "mt-0.5 flex gap-3 text-[11px] text-gray-500"
+                  : "absolute -top-2.5 right-1 flex gap-2 px-1.5 py-0.5 text-[11px] text-gray-400 bg-gray-800 border border-gray-700 rounded-sm opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+              }
+            >
+              {mayEdit && (
+                <button className="hover:text-gray-100" onClick={() => setEditing({ id: m.id, body: m.body })}>
+                  Edit
+                </button>
+              )}
+              {mayDelete && (
+                <button className="hover:text-red-300" onClick={() => setConfirmDel(m.id)}>
+                  Delete
+                </button>
+              )}
+            </div>
+          );
+          return (
+            <div key={m.id} className={`group relative -mx-2 px-2 py-0.5 rounded-sm hover:bg-gray-800/40 ${start ? (idx ? "mt-3" : "") : ""}`}>
+              {start && (
+                <div className="flex items-baseline gap-1.5 flex-wrap text-[11px] text-gray-500">
+                  <span className="text-[13px] font-semibold text-gray-100">{m.author_name}</span>
+                  <span className={m.author_role === "dev" ? "text-dev-300" : ""}>{roleLabel(m.author_role)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">{timeAgo(m.created_at)}</span>
+                </div>
+              )}
               {m.deleted_at ? (
-                <div className="mt-1 text-sm italic text-gray-500">Message deleted</div>
+                <div className="text-sm italic text-gray-500">Message deleted</div>
               ) : editing?.id === m.id ? (
                 <div className="mt-1">
                   <MentionTextarea
@@ -12762,27 +12784,15 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
                   </div>
                 </div>
               ) : (
-                <div className="mt-1 text-sm text-gray-100 whitespace-pre-wrap break-words">
+                <div className="text-sm text-gray-100 whitespace-pre-wrap break-words" title={start ? undefined : timeAgo(m.created_at)}>
                   <MentionText text={m.body} />
+                  {m.edited_at && <span className="ml-1 text-[11px] text-gray-500">(edited)</span>}
                 </div>
               )}
-              {editing?.id !== m.id && (canEdit(m, me, now) || canDelete(m, me)) && (
-                <div className="mt-1.5 flex justify-end gap-3 text-[11px] text-gray-500">
-                  {canEdit(m, me, now) && (
-                    <button className="hover:text-gray-200" onClick={() => setEditing({ id: m.id, body: m.body })}>
-                      Edit
-                    </button>
-                  )}
-                  {canDelete(m, me) && (
-                    <button className="hover:text-red-300" onClick={() => setConfirmDel(m.id)}>
-                      Delete
-                    </button>
-                  )}
-                </div>
-              )}
+              {tools}
             </div>
-          ),
-        )}
+          );
+        })}
       </div>
       <div className="flex-shrink-0 px-4 pt-2 pb-3 border-t border-gray-800">
         <MentionTextarea
@@ -12919,7 +12929,7 @@ function ChatDock({ mode, open, onClose, children }) {
   }, [panel, open, onClose]);
   let cls = panel
     ? `fixed z-40 bottom-0 right-0 sm:top-0 sm:right-11 w-full sm:w-[28rem] max-sm:h-[88dvh] max-sm:rounded-t-[6px] max-sm:border-t max-sm:border-l-0 flex flex-col bg-gray-900 border-l border-gray-700 shadow-2xl transition-transform duration-300 ease-out ${open ? "translate-x-0" : "max-sm:translate-y-[105%] sm:translate-x-[calc(100%+120px)] pointer-events-none"}`
-    : "w-[300px] flex-shrink-0 min-h-0 flex flex-col bg-gray-900 border-l border-gray-800";
+    : "w-[320px] flex-shrink-0 min-h-0 flex flex-col bg-gray-900 border-l border-gray-800";
   return (
     <aside className={cls} aria-label="Discussion" aria-hidden={panel && !open ? true : undefined} inert={panel && !open ? "" : undefined}>
       {children}

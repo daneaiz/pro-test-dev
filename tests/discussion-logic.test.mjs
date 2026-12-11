@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EDIT_WINDOW_MS, MAX_BODY, systemLineText, canEdit, canDelete, validateBody, unreadMap,
-  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey,
+  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey, startsGroup,
 } from '../discussion-logic.js';
 
 const tester = (body) => ({ author_name: 'Tess', author_role: 'tester', body });
@@ -142,4 +142,14 @@ test('composerKey: Enter sends, Cmd/Ctrl/Shift+Enter is a new line, phones keep 
   assert.equal(k({ composing: true }), null);
   assert.equal(k({ touch: true }), null);
   assert.equal(k({ key: 'a' }), null);
+});
+
+test('startsGroup: same person within 5 minutes stacks under one name line', () => {
+  const msg = (name, role, at, kind = 'message') => ({ kind, author_name: name, author_role: role, created_at: new Date(Date.UTC(2026, 0, 1, 10, at)).toISOString() });
+  assert.equal(startsGroup(null, msg('Tess', 'tester', 0)), true);
+  assert.equal(startsGroup(msg('Tess', 'tester', 0), msg('Tess', 'tester', 4)), false);
+  assert.equal(startsGroup(msg('Tess', 'tester', 0), msg('Tess', 'tester', 6)), true); // too long apart
+  assert.equal(startsGroup(msg('Tess', 'tester', 0), msg('Dev', 'dev', 1)), true); // someone else
+  assert.equal(startsGroup(msg('Sam', 'tester', 0), msg('Sam', 'dev', 1)), true); // same name, other role
+  assert.equal(startsGroup(msg('Tess', 'tester', 0, 'system'), msg('Tess', 'tester', 1)), true); // after a status line
 });
