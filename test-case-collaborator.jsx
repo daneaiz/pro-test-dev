@@ -10764,6 +10764,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
   // Other findings: the fixed last tab in the tester tabs row; shown in place of the test details.
   let other = useOtherFindings(e.id);
   let [otherOpen, setOtherOpen] = useState(false);
+  let popups = useDiscussionPopups({ sessionId: e?.id, testCases: r, currentTestId: x, chatVisible: chat.visible && !otherOpen });
   let sessionModules = Array.from(new Set(r.map((x) => String(x.module || "").trim()).filter(Boolean)));
   // Desktop: path chip clicks also open the page in the preview panel (in place of the test list).
   let [previewUrl, setPreviewUrl] = useState(null);
@@ -11472,6 +11473,17 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
             />
           </ChatDock>
         )}
+        <DiscussionPopup
+          popup={popups.popup}
+          phone={isPhone}
+          onDismiss={popups.dismiss}
+          onOpen={() => {
+            setOtherOpen(false);
+            g(popups.popup.testCaseId);
+            if (chat.mode === "panel") chat.setOpen(true);
+            popups.dismiss();
+          }}
+        />
         <FocusModeModal
           open={F}
           onClose={() => se(false)}
@@ -12817,6 +12829,68 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
     </div>
   );
 }
+// A short pop-up when someone else writes on a test that isn't on screen (Options can turn it off).
+// Messages that arrive while it shows are grouped into it, and its 6-second timer restarts.
+var discussionPopupsOn = () => {
+  try {
+    return localStorage.getItem(POPUP_PREF_KEY) !== "off";
+  } catch {
+    return true;
+  }
+};
+function useDiscussionPopups({ sessionId, testCases, currentTestId, chatVisible }) {
+  let [popup, setPopup] = useState(null);
+  let queue = useRef([]);
+  let timer = useRef(null);
+  let ctx = useRef({});
+  ctx.current = { testCases, currentTestId, chatVisible };
+  let dismiss = useCallback(() => {
+    clearTimeout(timer.current);
+    queue.current = [];
+    setPopup(null);
+  }, []);
+  useEffect(() => {
+    if (!sessionId) return;
+    let me = null;
+    currentUserId().then((id) => (me = id));
+    let ch = supabase
+      .channel(`discussion-popups-${sessionId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "test_case_messages", filter: `session_id=eq.${sessionId}` }, (ev) => {
+        let m = ev.new;
+        let c = ctx.current;
+        if (!shouldPopup(m, { myUserId: me, currentTestId: c.currentTestId, chatVisible: c.chatVisible, enabled: discussionPopupsOn() })) return;
+        queue.current = [...queue.current, m];
+        let labelOf = (id) => (c.testCases || []).find((tc) => tc.id === id)?.test_id || "another test";
+        setPopup({ text: popupText(queue.current, labelOf), testCaseId: m.test_case_id });
+        clearTimeout(timer.current);
+        timer.current = setTimeout(dismiss, 6000);
+      })
+      .subscribe();
+    return () => {
+      clearTimeout(timer.current);
+      supabase.removeChannel(ch);
+    };
+  }, [sessionId, dismiss]);
+  return { popup, dismiss };
+}
+function DiscussionPopup({ popup, onOpen, onDismiss, phone = false }) {
+  if (!popup) return null;
+  return (
+    <div
+      role="status"
+      className={`fixed z-40 left-1/2 -translate-x-1/2 ${phone ? "bottom-24" : "bottom-16"} w-max max-w-[min(24rem,calc(100vw-32px))] pl-3 pr-1.5 py-1.5 text-xs rounded-sm border border-gray-700 bg-gray-900 text-gray-100 shadow-2xl flex items-center gap-2`}
+    >
+      <MessageSquare className="w-4 h-4 text-gray-400 flex-shrink-0" />
+      <span className="min-w-0 truncate">{popup.text}</span>
+      <button onClick={onOpen} className="flex-shrink-0 px-2 py-1 rounded-sm font-medium text-emerald-300 hover:bg-gray-800">
+        Open
+      </button>
+      <button onClick={onDismiss} className="flex-shrink-0 p-1 text-gray-500 hover:text-gray-200" aria-label="Dismiss">
+        <X className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+}
 // Holds the one discussion thread of a portal. The same element is a column beside the test
 // (wide screens) or a slide-out panel / phone sheet, so a half-typed message survives a resize.
 function ChatDock({ mode, open, onClose, children }) {
@@ -13706,6 +13780,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
   // Other findings: the fixed last tab in the tester tabs row; shown in place of the test details.
   let other = useOtherFindings(e.id);
   let [otherOpen, setOtherOpen] = useState(false);
+  let popups = useDiscussionPopups({ sessionId: e?.id, testCases: r, currentTestId: x, chatVisible: chat.visible && !otherOpen });
   let sessionModules = Array.from(new Set(r.map((x) => String(x.module || "").trim()).filter(Boolean)));
   // Desktop: path chip clicks also open the page in the preview panel (in place of the test list).
   let [previewUrl, setPreviewUrl] = useState(null);
@@ -14263,6 +14338,17 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
             />
           </ChatDock>
         )}
+        <DiscussionPopup
+          popup={popups.popup}
+          phone={isPhone}
+          onDismiss={popups.dismiss}
+          onOpen={() => {
+            setOtherOpen(false);
+            g(popups.popup.testCaseId);
+            if (chat.mode === "panel") chat.setOpen(true);
+            popups.dismiss();
+          }}
+        />
         <FocusModeModal
           open={W}
           onClose={() => V(false)}
@@ -15776,6 +15862,29 @@ function AdminThemeButton() {
     </div>
   );
 }
+// Options › Notifications: the new-message pop-up, on unless switched off in this browser.
+function PopupSetting() {
+  let [on, setOn] = useState(discussionPopupsOn);
+  let flip = () => {
+    let next = !on;
+    setOn(next);
+    try {
+      localStorage.setItem(POPUP_PREF_KEY, next ? "on" : "off");
+    } catch {}
+  };
+  return (
+    <div>
+      <div className="text-[11px] text-gray-400 font-semibold mb-2">Notifications</div>
+      <label className="flex items-start gap-3 text-sm cursor-pointer">
+        <input type="checkbox" checked={on} onChange={flip} className="accent-emerald-500 w-4 h-4 mt-0.5" />
+        <span className="flex-1 min-w-0">
+          <span className="block text-gray-100">Pop-up for new messages</span>
+          <span className="block text-[11px] text-gray-500 leading-snug">A short pop-up when someone writes on another test. Badges and pings stay on.</span>
+        </span>
+      </label>
+    </div>
+  );
+}
 function SettingsModal({
   baseUrl: e,
   setBaseUrl: t,
@@ -15846,6 +15955,8 @@ function SettingsModal({
         </div>
         <div className="flex-1 px-5 py-4 space-y-5 overflow-y-auto">
           <ThemeSetting />
+          <div className="border-t border-gray-800" />
+          <PopupSetting />
           <div className="border-t border-gray-800" />
           <div>
             <div className="flex items-center justify-between mb-1.5">
