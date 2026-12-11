@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs && echo 'Open http://localhost:3000 (press Ctrl+C to stop)' && python3 -m http.server 3000 --bind 127.0.0.1",
-    "test:db": "node --test --test-concurrency=1 'tests/db/*.test.mjs'"
+    "test:db": "node --test --test-concurrency=1 'tests/db/*.test.mjs'",
+    "test": "node --test 'tests/*.test.mjs'"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.0",

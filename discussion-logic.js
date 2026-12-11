@@ -1,0 +1,54 @@
+// Discussion threads: wording and rules shared by the screens (no React, no Supabase here).
+// The database enforces the same rules (discussion-threads.sql); these only decide what to show.
+
+export const EDIT_WINDOW_MS = 5 * 60 * 1000;
+export const MAX_BODY = 4000;
+
+const TESTER_WORDS = { Pass: 'Pass', Fail: 'Fail', Blocked: 'Blocked', 'Needs Review': 'Needs review' };
+const DEV_WORDS = {
+  in_progress: 'started fixing',
+  'fixed:not_merged': 'marked Fixed (not merged yet)',
+  'fixed:ready': 'marked Fixed, ready to re-test',
+  cleared: 'removed their fix mark',
+};
+
+// "Tess marked Fail", "Ravi marked Fixed, ready to re-test", …
+export function systemLineText(msg) {
+  const who = msg?.author_name || 'Someone';
+  const body = String(msg?.body || '');
+  if (msg?.author_role === 'dev') return `${who} ${DEV_WORDS[body] || 'updated the fix status'}`;
+  if (body === 'Not Tested') return `${who} cleared the result`;
+  return `${who} marked ${TESTER_WORDS[body] || body}`;
+}
+
+const isOwnLiveMessage = (msg, myUserId) =>
+  !!msg && msg.kind === 'message' && !msg.deleted_at && !!myUserId && msg.author_user_id === myUserId;
+
+export function canEdit(msg, myUserId, nowMs) {
+  return isOwnLiveMessage(msg, myUserId) && nowMs - Date.parse(msg.created_at) < EDIT_WINDOW_MS;
+}
+
+export function canDelete(msg, myUserId) {
+  return isOwnLiveMessage(msg, myUserId);
+}
+
+// Error text to show, or null when the message can be posted.
+export function validateBody(text) {
+  const t = String(text ?? '');
+  if (!/\S/.test(t)) return 'Write a message first.';
+  if (t.length > MAX_BODY) return 'Keep it under 4,000 characters.';
+  return null;
+}
+
+// Which tester's result a message is about, from the reader's point of view.
+export function aboutLabel(msg, viewerName) {
+  const about = String(msg?.about_tester || '').trim();
+  if (!about) return null;
+  if (about.toLowerCase() === String(viewerName || '').trim().toLowerCase()) return 'about your result';
+  return `about ${about}'s result`;
+}
+
+// Rows from discussion_unread() → { testCaseId: count }.
+export function unreadMap(rows) {
+  return Object.fromEntries((rows || []).map((r) => [r.test_case_id, r.unread]));
+}

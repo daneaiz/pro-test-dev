@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  EDIT_WINDOW_MS, MAX_BODY, systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap,
+} from '../discussion-logic.js';
+
+const tester = (body) => ({ author_name: 'Tess', author_role: 'tester', body });
+const dev = (body) => ({ author_name: 'Ravi', author_role: 'dev', body });
+
+test('constants', () => {
+  assert.equal(EDIT_WINDOW_MS, 300000);
+  assert.equal(MAX_BODY, 4000);
+});
+
+test('systemLineText words tester results', () => {
+  assert.equal(systemLineText(tester('Fail')), 'Tess marked Fail');
+  assert.equal(systemLineText(tester('Pass')), 'Tess marked Pass');
+  assert.equal(systemLineText(tester('Blocked')), 'Tess marked Blocked');
+  assert.equal(systemLineText(tester('Needs Review')), 'Tess marked Needs review');
+  assert.equal(systemLineText(tester('Not Tested')), 'Tess cleared the result');
+});
+
+test('systemLineText words developer marks', () => {
+  assert.equal(systemLineText(dev('in_progress')), 'Ravi started fixing');
+  assert.equal(systemLineText(dev('fixed:not_merged')), 'Ravi marked Fixed (not merged yet)');
+  assert.equal(systemLineText(dev('fixed:ready')), 'Ravi marked Fixed, ready to re-test');
+  assert.equal(systemLineText(dev('cleared')), 'Ravi removed their fix mark');
+});
+
+const NOW = Date.parse('2026-12-11T10:00:00Z');
+const msg = (over = {}) => ({ kind: 'message', author_user_id: 'me', deleted_at: null, created_at: new Date(NOW - 60000).toISOString(), ...over });
+
+test('canEdit: own message inside 5 minutes only', () => {
+  assert.equal(canEdit(msg({ created_at: new Date(NOW - 299000).toISOString() }), 'me', NOW), true);
+  assert.equal(canEdit(msg({ created_at: new Date(NOW - 301000).toISOString() }), 'me', NOW), false);
+  assert.equal(canEdit(msg(), 'someone-else', NOW), false);
+  assert.equal(canEdit(msg({ deleted_at: new Date(NOW).toISOString() }), 'me', NOW), false);
+  assert.equal(canEdit(msg({ kind: 'system' }), 'me', NOW), false);
+});
+
+test('canDelete: own message at any age', () => {
+  assert.equal(canDelete(msg({ created_at: '2020-01-01T00:00:00Z' }), 'me'), true);
+  assert.equal(canDelete(msg(), 'someone-else'), false);
+  assert.equal(canDelete(msg({ deleted_at: '2026-12-11T09:00:00Z' }), 'me'), false);
+  assert.equal(canDelete(msg({ kind: 'system' }), 'me'), false);
+});
+
+test('validateBody', () => {
+  assert.equal(validateBody('   \n '), 'Write a message first.');
+  assert.equal(validateBody('x'.repeat(4001)), 'Keep it under 4,000 characters.');
+  assert.equal(validateBody('x'.repeat(4000)), null);
+  assert.equal(validateBody('ok'), null);
+});
+
+test('aboutLabel', () => {
+  assert.equal(aboutLabel({ about_tester: 'Tom' }, 'Tess'), "about Tom's result");
+  assert.equal(aboutLabel({ about_tester: 'Tess' }, 'tess'), 'about your result');
+  assert.equal(aboutLabel({ about_tester: null }, 'Tess'), null);
+});
+
+test('unreadMap', () => {
+  assert.deepEqual(unreadMap([{ test_case_id: 'a', unread: 2 }, { test_case_id: 'b', unread: 1 }]), { a: 2, b: 1 });
+  assert.deepEqual(unreadMap(null), {});
+});
