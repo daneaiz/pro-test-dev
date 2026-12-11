@@ -12459,7 +12459,7 @@ function DetailHeader({ tc, right, meta = null }) {
   return (
     <div className="rd-detail-wrap flex-shrink-0 border-b border-gray-800 bg-gray-900">
     <div className="rd-detail-head flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-3">
-      <div className="rd-detail-title flex-1 min-w-0 basis-[260px]">
+      <div className="rd-detail-title min-w-0">
         <TestCrumb tc={tc} />
         <h1 className="group mt-0.5 text-lg font-semibold leading-snug text-gray-100">
           {tc.title || "Untitled"}
