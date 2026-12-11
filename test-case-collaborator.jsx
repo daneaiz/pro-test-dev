@@ -21,6 +21,7 @@ import * as XLSX from "xlsx";
 import JSZip from "jszip";
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalHyperlink, BorderStyle } from "docx";
 import { createClient } from "@supabase/supabase-js";
+import { systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap } from "./discussion-logic.js";
 import {
   Clock,
   CircleCheck,
@@ -11388,6 +11389,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
               onBackToMine={() => setViewTab(t)}
               devMarks={i[P.id] || []}
               devStepNotes={devStepNotes.forTester(P.id, viewTab)}
+              discussion={<DiscussionThread session={e} testCaseId={P.id} myName={t} myRole="tester" aboutTester={viewTab || t} />}
               isSaving={!readOnly && ne.has(P.id)}
               isUploading={ie.has(P.id)}
               screenshotErrors={pe[P.id] || null}
@@ -12488,6 +12490,235 @@ var bakeAnnotatedShot = async (shot) => {
   } = supabase.storage.from("screenshots").getPublicUrl(path);
   return { annotated_url: publicUrl, annotated_path: path, annotated_for: annotationsKey(shot.annotations) };
 };
+// ---------------------------------------------------------------------------
+// Discussion: one conversation per test case for the session's testers and developers
+// (discussion-threads.sql). The database checks who may read, post, edit (5 minutes) and delete.
+// ---------------------------------------------------------------------------
+var myUserIdPromise = null;
+var currentUserId = () =>
+  (myUserIdPromise ||= supabase.auth.getUser().then(({ data }) => data?.user?.id || null, () => null));
+var byCreated = (a, b) => new Date(a.created_at) - new Date(b.created_at);
+function useDiscussion(sessionId, testCaseId) {
+  let [state, setState] = useState({ messages: [], loading: true, error: "" });
+  useEffect(() => {
+    if (!sessionId || !testCaseId) return;
+    let gone = false;
+    setState({ messages: [], loading: true, error: "" });
+    supabase
+      .from("test_case_messages")
+      .select("*")
+      .eq("test_case_id", testCaseId)
+      .order("created_at", { ascending: true })
+      .then(({ data, error }) => {
+        if (!gone) setState({ messages: data || [], loading: false, error: error ? error.message || "Couldn’t load the discussion" : "" });
+      });
+    let ch = supabase
+      .channel(`discussion-${testCaseId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "test_case_messages", filter: `test_case_id=eq.${testCaseId}` }, (ev) => {
+        setState((st) => {
+          let list = st.messages.filter((m) => m.id !== (ev.new?.id || ev.old?.id));
+          if (ev.eventType !== "DELETE") list.push(ev.new);
+          return { ...st, messages: list.sort(byCreated) };
+        });
+      })
+      .subscribe();
+    return () => {
+      gone = true;
+      supabase.removeChannel(ch);
+    };
+  }, [sessionId, testCaseId]);
+  let upsertLocal = (row) =>
+    setState((st) => ({ ...st, messages: [...st.messages.filter((m) => m.id !== row.id), row].sort(byCreated) }));
+  let post = async ({ body, myName, myRole, aboutTester, people }) => {
+    let { data, error } = await supabase
+      .from("test_case_messages")
+      .insert({ session_id: sessionId, test_case_id: testCaseId, author_name: myName, author_role: myRole, about_tester: aboutTester || null, body })
+      .select()
+      .single();
+    if (error) throw new Error(error.message || "Couldn’t post the message");
+    upsertLocal(data);
+    sendPings({ sessionId, testCaseId, from: myName, fromRole: myRole === "dev" ? "developer" : "tester", testerTab: aboutTester || null, field: "Discussion", oldText: "", newText: body, names: people });
+    return data;
+  };
+  let edit = async (id, body) => {
+    let { error } = await supabase.rpc("discussion_edit", { msg_id: id, new_body: body });
+    if (error) throw new Error(error.message);
+    setState((st) => ({ ...st, messages: st.messages.map((m) => (m.id === id ? { ...m, body, edited_at: new Date().toISOString() } : m)) }));
+  };
+  let remove = async (id) => {
+    let { error } = await supabase.rpc("discussion_delete", { msg_id: id });
+    if (error) throw new Error(error.message);
+    setState((st) => ({ ...st, messages: st.messages.map((m) => (m.id === id ? { ...m, body: "", deleted_at: new Date().toISOString() } : m)) }));
+  };
+  return { ...state, post, edit, remove };
+}
+function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = null, onSeen = () => {} }) {
+  let d = useDiscussion(session?.id, testCaseId);
+  let [me, setMe] = useState(null);
+  let [now, setNow] = useState(Date.now());
+  let [draft, setDraft] = useState("");
+  let [busy, setBusy] = useState(false);
+  let [err, setErr] = useState("");
+  let [editing, setEditing] = useState(null); // { id, body }
+  let [confirmDel, setConfirmDel] = useState(null);
+  useEffect(() => {
+    currentUserId().then(setMe);
+    let iv = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(iv);
+  }, []);
+  useEffect(() => {
+    setDraft("");
+    setErr("");
+    setEditing(null);
+  }, [testCaseId]);
+  // Opening the thread, and every new message while it's open, counts as read.
+  let count = d.messages.length;
+  useEffect(() => {
+    if (d.loading || !session?.id || !myName) return;
+    supabase.rpc("discussion_mark_read", { sid: session.id, tcid: testCaseId, reader: myName, reader_role: myRole }).then(() => onSeen(testCaseId), () => {});
+  }, [d.loading, count, testCaseId]);
+  let people = sessionPeople(session);
+  let draftErr = validateBody(draft);
+  let live = d.messages.filter((m) => m.kind === "message" && !m.deleted_at).length;
+  let send = async () => {
+    if (busy || draftErr) return;
+    setBusy(true);
+    setErr("");
+    try {
+      await d.post({ body: draft, myName, myRole, aboutTester, people });
+      setDraft("");
+    } catch (e) {
+      setErr(e.message);
+    }
+    setBusy(false);
+  };
+  let saveEdit = async () => {
+    let bad = validateBody(editing.body);
+    if (bad) return setErr(bad);
+    try {
+      await d.edit(editing.id, editing.body);
+      setEditing(null);
+      setErr("");
+    } catch (e) {
+      setErr(e.message);
+    }
+  };
+  let roleLabel = (r) => (r === "dev" ? "Developer" : "Tester");
+  return (
+    <div>
+      <SectionLabel hint="visible to this session’s testers and developers · @ to ping someone">
+        Discussion {live > 0 && <span className="text-gray-500">{live}</span>}
+      </SectionLabel>
+      {d.error && <div className="mb-2 text-xs text-red-300">{d.error}</div>}
+      <div className="flex flex-col gap-2">
+        {d.loading && <div className="text-sm text-gray-500">Loading…</div>}
+        {!d.loading && d.messages.length === 0 && <div className="text-sm text-gray-500">No messages yet. Start the conversation.</div>}
+        {d.messages.map((m) =>
+          m.kind === "system" ? (
+            <div key={m.id} className="text-[11px] text-gray-500 px-1">
+              {systemLineText(m)} · {timeAgo(m.created_at)}
+            </div>
+          ) : (
+            <div key={m.id} className="px-3 py-2 border border-gray-800 rounded-sm bg-gray-950">
+              <div className="flex items-baseline gap-1.5 flex-wrap text-[11px] text-gray-500">
+                <span className="text-[13px] font-medium text-gray-200">{m.author_name}</span>
+                <span>{roleLabel(m.author_role)}</span>
+                <span>· {timeAgo(m.created_at)}</span>
+                {aboutLabel(m, myName) && <span>· {aboutLabel(m, myName)}</span>}
+                {m.edited_at && !m.deleted_at && <span>· Edited</span>}
+                <span className="flex-1" />
+                {editing?.id !== m.id && canEdit(m, me, now) && (
+                  <button className="hover:text-gray-200" onClick={() => setEditing({ id: m.id, body: m.body })}>
+                    Edit
+                  </button>
+                )}
+                {editing?.id !== m.id && canDelete(m, me) && (
+                  <button className="hover:text-red-300" onClick={() => setConfirmDel(m.id)}>
+                    Delete
+                  </button>
+                )}
+              </div>
+              {m.deleted_at ? (
+                <div className="mt-1 text-sm italic text-gray-500">Message deleted</div>
+              ) : editing?.id === m.id ? (
+                <div className="mt-1">
+                  <MentionTextarea
+                    value={editing.body}
+                    onChange={(ev) => setEditing({ ...editing, body: ev.target.value })}
+                    rows={3}
+                    allowFigures={false}
+                    className="w-full px-3 py-2 bg-gray-950 border border-gray-700 text-gray-100 rounded-sm text-base sm:text-sm focus:outline-none focus:border-gray-500"
+                  />
+                  <div className="mt-1 flex gap-2 text-xs">
+                    <button className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-gray-950 rounded-sm" onClick={saveEdit}>
+                      Save
+                    </button>
+                    <button className="px-2.5 py-1 border border-gray-700 text-gray-300 rounded-sm" onClick={() => setEditing(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-1 text-sm text-gray-100 whitespace-pre-wrap break-words">
+                  <MentionText text={m.body} />
+                </div>
+              )}
+            </div>
+          ),
+        )}
+      </div>
+      <div className="mt-2">
+        <MentionTextarea
+          value={draft}
+          onChange={(ev) => {
+            setDraft(ev.target.value);
+            setErr("");
+          }}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) {
+              ev.preventDefault();
+              send();
+            }
+          }}
+          rows={2}
+          allowFigures={false}
+          placeholder="Write a message. Type @ to ping someone."
+          className="w-full px-3 py-2 bg-gray-950 border border-gray-800 text-gray-100 placeholder-gray-500 rounded-sm text-base sm:text-sm focus:outline-none focus:border-gray-600"
+        />
+        <div className="mt-1 flex items-center gap-2">
+          <button
+            onClick={send}
+            disabled={busy || !!draftErr}
+            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-gray-950 text-sm font-medium rounded-sm disabled:bg-gray-800 disabled:text-gray-500"
+          >
+            {busy ? "Posting…" : "Post"}
+          </button>
+          <span className="text-[11px] text-gray-500">Ctrl/Cmd + Enter</span>
+          {draft.length > 4000 && <span className="text-[11px] text-red-300">{draftErr}</span>}
+        </div>
+        {err && <div className="mt-1 text-xs text-red-300">{err}</div>}
+      </div>
+      {confirmDel && (
+        <ConfirmDialog
+          title="Delete this message?"
+          message="It’s removed for everyone. A “Message deleted” line stays in its place."
+          confirmLabel="Delete"
+          danger
+          onConfirm={async () => {
+            let id = confirmDel;
+            setConfirmDel(null);
+            try {
+              await d.remove(id);
+            } catch (e) {
+              setErr(e.message);
+            }
+          }}
+          onCancel={() => setConfirmDel(null)}
+        />
+      )}
+    </div>
+  );
+}
 function TesterTestDetail({
   testCase: e,
   finding: t,
@@ -12504,6 +12735,7 @@ function TesterTestDetail({
   onDismissScreenshotError: d,
   devStepNotes: dsn = [],
   phone = false,
+  discussion = null,
 }) {
   let c = e;
   let p = t || {
@@ -12934,6 +13166,7 @@ function TesterTestDetail({
                     onRemove={ro ? null : (w) => l({ recordings: recs.filter((j2, M2) => M2 !== w) })}
                   />
                 </div>
+                {discussion}
               </div>
             </div>
           </div>
@@ -13797,6 +14030,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
               onSetFixStage={($) => B(ue.id, "fixed", $)}
               onSetNote={($) => ne(ue.id, $)}
               devStepNotes={devStepNotes.forTester(ue.id, devTab)}
+              discussion={<DiscussionThread session={e} testCaseId={ue.id} myName={t} myRole="dev" aboutTester={devTab || null} />}
               onDevStepNote={devStepNotes.ok ? ($, H) => devStepNotes.save(ue.id, t, $, H, devTab) : null}
             />
           ) : (
@@ -16467,6 +16701,7 @@ function DevTestDetail({
   devStepNotes: dsn = [],
   onDevStepNote: onDsn = null,
   phone = false,
+  discussion = null,
 }) {
   let d = e;
   let c = t || {};
@@ -16693,6 +16928,7 @@ function DevTestDetail({
                     </div>
                   </div>
                 )}
+                {discussion}
               </div>
             </div>
           </div>
