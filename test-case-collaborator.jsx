@@ -81,7 +81,7 @@ import {
   Globe,
   ChevronUp,
   ChevronDown,
-  Info, PanelRightClose, Pin, MessageSquare,
+  Info, PanelRightClose, Pin, MessageSquare, Send,
 } from "lucide-react";
 var EDITION = "Pro";
 // A test build can point at another Supabase project: APP_SUPABASE_URL=... APP_SUPABASE_KEY=... npm run build
@@ -12828,6 +12828,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
         })}
       </div>
       <div className="flex-shrink-0 px-4 pt-2 pb-3 border-t border-gray-800">
+        <div className="relative">
         <MentionTextarea
           value={draft}
           onChange={(ev) => {
@@ -12850,16 +12851,19 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
           rows={2}
           allowFigures={false}
           placeholder="Write a message. Type @ to ping someone."
-          className="w-full px-3 py-2 bg-gray-950 border border-gray-800 text-gray-100 placeholder-gray-500 rounded-sm text-base sm:text-sm focus:outline-none focus:border-gray-600"
+          className="block w-full pl-3 pr-11 py-2 bg-gray-950 border border-gray-800 text-gray-100 placeholder-gray-500 rounded-sm text-base sm:text-sm resize-none focus:outline-none focus:border-gray-600"
         />
+        <button
+          onClick={send}
+          disabled={busy || !!draftErr || !draft.trim()}
+          aria-label={busy ? "Sending" : "Send"}
+          title="Send"
+          className={`absolute right-1.5 bottom-1.5 inline-flex items-center justify-center w-8 h-8 rounded-sm transition-colors ${draft.trim() && !busy && !draftErr ? "text-gray-100 hover:bg-gray-800" : "text-gray-600 cursor-default"}`}
+        >
+          <Send className={`w-[18px] h-[18px] ${busy ? "animate-pulse" : ""}`} />
+        </button>
+        </div>
         <div className="mt-1 flex items-center gap-2">
-          <button
-            onClick={send}
-            disabled={busy || !!draftErr}
-            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-gray-950 text-sm font-medium rounded-sm disabled:bg-gray-800 disabled:text-gray-500"
-          >
-            {busy ? "Posting…" : "Post"}
-          </button>
           {!isTouch && <span className="text-[11px] text-gray-500">Enter to send · {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Enter for a new line</span>}
           {draft.length > 4000 && <span className="text-[11px] text-red-300">{draftErr}</span>}
         </div>
