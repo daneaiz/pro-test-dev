@@ -112,3 +112,11 @@ export const popupText = (items, labelOf) => {
 
 // Where the pop-up goes so it never covers an open chat: beside the panel, or at the top on phones.
 export const popupSpot = ({ mode, open, phone }) => (mode === 'panel' && open ? (phone ? 'top' : 'left') : 'center');
+
+// What a key press in the message box does: 'send', 'newline', or null (leave it to the browser).
+// Enter sends; Cmd/Ctrl/Shift+Enter adds a new line. On touch screens Enter stays a new line
+// (Post sends), and never act mid-composition (e.g. picking a character in a Japanese IME).
+export const composerKey = ({ key, meta, ctrl, shift, composing, touch }) => {
+  if (key !== 'Enter' || composing || touch) return null;
+  return meta || ctrl || shift ? 'newline' : 'send';
+};

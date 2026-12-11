@@ -24,7 +24,7 @@ import { Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, ExternalH
 import { createClient } from "@supabase/supabase-js";
 import {
   systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
-  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
+  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey,
 } from "./discussion-logic.js";
 import {
   Clock,
@@ -12646,6 +12646,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
   let [me, setMe] = useState(null);
   let [now, setNow] = useState(Date.now());
   let [draft, setDraft] = useState("");
+  let isTouch = typeof window !== "undefined" && !!window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
   let [busy, setBusy] = useState(false);
   let [err, setErr] = useState("");
   let [editing, setEditing] = useState(null); // { id, body }
@@ -12731,13 +12732,18 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
             </div>
           ) : (
             <div key={m.id} className="px-3 py-2 border border-gray-800 rounded-sm bg-gray-950">
-              <div className="flex items-baseline gap-1.5 flex-wrap text-[11px] text-gray-500">
+              <div className="flex items-baseline gap-2 text-[11px] text-gray-500">
+                <div className="flex-1 min-w-0 flex items-baseline gap-1.5 flex-wrap">
                 <span className="text-[13px] font-medium text-gray-200">{m.author_name}</span>
-                <span>{roleLabel(m.author_role)}</span>
-                <span>· {timeAgo(m.created_at)}</span>
-                {aboutLabel(m, myName) && <span>· {aboutLabel(m, myName)}</span>}
-                {m.edited_at && !m.deleted_at && <span>· Edited</span>}
-                <span className="flex-1" />
+                {[roleLabel(m.author_role), timeAgo(m.created_at), aboutLabel(m, myName), m.edited_at && !m.deleted_at ? "Edited" : null]
+                  .filter(Boolean)
+                  .map((part, idx) => (
+                    <span key={idx} className="whitespace-nowrap">
+                      {idx > 0 && <span aria-hidden="true" className="mr-1.5">·</span>}
+                      {part}
+                    </span>
+                  ))}
+                </div>
                 {editing?.id !== m.id && canEdit(m, me, now) && (
                   <button className="hover:text-gray-200" onClick={() => setEditing({ id: m.id, body: m.body })}>
                     Edit
@@ -12786,9 +12792,16 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
             setErr("");
           }}
           onKeyDown={(ev) => {
-            if (ev.key === "Enter" && (ev.metaKey || ev.ctrlKey)) {
+            let what = composerKey({ key: ev.key, meta: ev.metaKey, ctrl: ev.ctrlKey, shift: ev.shiftKey, composing: ev.nativeEvent.isComposing, touch: isTouch });
+            if (what === "send") {
               ev.preventDefault();
               send();
+            } else if (what === "newline") {
+              ev.preventDefault();
+              let el = ev.target;
+              el.setRangeText("\n", el.selectionStart, el.selectionEnd, "end");
+              setDraft(el.value);
+              setErr("");
             }
           }}
           rows={2}
@@ -12804,7 +12817,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
           >
             {busy ? "Posting…" : "Post"}
           </button>
-          <span className="text-[11px] text-gray-500">Ctrl/Cmd + Enter</span>
+          {!isTouch && <span className="text-[11px] text-gray-500">Enter to send · {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Enter for a new line</span>}
           {draft.length > 4000 && <span className="text-[11px] text-red-300">{draftErr}</span>}
         </div>
         {err && <div className="mt-1 text-xs text-red-300">{err}</div>}

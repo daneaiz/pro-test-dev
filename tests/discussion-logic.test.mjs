@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EDIT_WINDOW_MS, MAX_BODY, systemLineText, canEdit, canDelete, validateBody, aboutLabel, unreadMap,
-  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH,
+  chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey,
 } from '../discussion-logic.js';
 
 const tester = (body) => ({ author_name: 'Tess', author_role: 'tester', body });
@@ -137,4 +137,15 @@ test('popupSpot: keeps the pop-up clear of an open chat panel or sheet', () => {
   assert.equal(popupSpot({ mode: 'panel', open: true, phone: false }), 'left');
   assert.equal(popupSpot({ mode: 'panel', open: false, phone: true }), 'center');
   assert.equal(popupSpot({ mode: 'panel', open: true, phone: true }), 'top');
+});
+
+test('composerKey: Enter sends, Cmd/Ctrl/Shift+Enter is a new line, phones keep Enter as a new line', () => {
+  const k = (o) => composerKey({ key: 'Enter', meta: false, ctrl: false, shift: false, composing: false, touch: false, ...o });
+  assert.equal(k({}), 'send');
+  assert.equal(k({ meta: true }), 'newline');
+  assert.equal(k({ ctrl: true }), 'newline');
+  assert.equal(k({ shift: true }), 'newline');
+  assert.equal(k({ composing: true }), null);
+  assert.equal(k({ touch: true }), null);
+  assert.equal(k({ key: 'a' }), null);
 });
