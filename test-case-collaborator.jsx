@@ -12863,10 +12863,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
           <Send className={`w-[18px] h-[18px] ${busy ? "animate-pulse" : ""}`} />
         </button>
         </div>
-        <div className="mt-1 flex items-center gap-2">
-          {!isTouch && <span className="text-[11px] text-gray-500">Enter to send · {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"} + Enter for a new line</span>}
-          {draft.length > 4000 && <span className="text-[11px] text-red-300">{draftErr}</span>}
-        </div>
+        {draft.length > 4000 && <div className="mt-1 text-[11px] text-red-300">{draftErr}</div>}
         {err && <div className="mt-1 text-xs text-red-300">{err}</div>}
       </div>
       {confirmDel && (
