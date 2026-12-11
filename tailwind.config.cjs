@@ -2,7 +2,7 @@
 // instead of in the browser on every visit. Colour families read the theme variables in shell.html,
 // so the whole app can switch between dark and light:
 //   gray = neutrals; green/red/orange/yellow = Pass/Fail/Blocked/Needs review; sky/blue = "fixed, ready to retest";
-//   emerald/indigo = primary actions; amber/violet/purple/teal = neutral highlights; wip = in progress; chip = path chips.
+//   emerald/indigo = primary actions; amber/violet/purple/teal = neutral highlights; wip = in progress; chip = path chips; dev = developer messages.
 const fam = (name) =>
   Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((k) => [k, `rgb(var(--${name}-${k}) / <alpha-value>)`]));
 const map = {
@@ -10,7 +10,7 @@ const map = {
   emerald: "pri", indigo: "pri",
   amber: "ink", violet: "ink", purple: "ink", teal: "ink",
   green: "pass", red: "fail", rose: "fail", orange: "blocked", yellow: "review",
-  sky: "retest", blue: "retest", wip: "wip", chip: "chip",
+  sky: "retest", blue: "retest", wip: "wip", chip: "chip", dev: "dev",
 };
 module.exports = {
   content: ["./test-case-collaborator.jsx", "./lucide-shim.jsx"],
