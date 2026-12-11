@@ -12724,7 +12724,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
       <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col gap-2">
         {d.error && <div className="text-xs text-red-300">{d.error}</div>}
         {d.loading && <div className="text-sm text-gray-500">Loading…</div>}
-        {!d.loading && d.messages.length === 0 && <div className="text-sm text-gray-500">No messages yet. Start the conversation.</div>}
+        {!d.loading && d.messages.length === 0 && <div className="text-sm text-gray-500">Nothing on this test yet. Ask a question or share what you’re seeing.</div>}
         {d.messages.map((m) =>
           m.kind === "system" ? (
             <div key={m.id} className="text-[11px] text-gray-500 px-1">
