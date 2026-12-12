@@ -5104,8 +5104,9 @@ function GlobalTooltip() {
     let o = () => {
       let { el: u, saved: d } = r.current;
       if (u && d !== null) {
+        // Put the text back, unless the app gave the element a new one meanwhile (e.g. a toggle was clicked).
         try {
-          u.setAttribute("title", d);
+          if (!u.getAttribute("title")) u.setAttribute("title", d);
         } catch {}
         try {
           u.removeAttribute("data-tt-saved");
@@ -5164,6 +5165,24 @@ function GlobalTooltip() {
       o();
       t(null);
     };
+    // A click can change the hovered element's tooltip (toggles say what they'll do next): show the new text.
+    let refresh = () => {
+      let el = r.current.el;
+      if (!el) return;
+      setTimeout(() => {
+        if (r.current.el !== el) return;
+        let fresh = el.getAttribute("title");
+        if (fresh) {
+          el.setAttribute("data-tt-saved", fresh);
+          el.removeAttribute("title");
+          r.current.saved = fresh;
+        } else if (r.current.saved === null) {
+          fresh = el.getAttribute("data-tip");
+        }
+        if (fresh) t((prev) => (prev ? { ...prev, text: fresh } : prev));
+      }, 0);
+    };
+    document.addEventListener("click", refresh);
     document.addEventListener("mouseover", s);
     document.addEventListener("mouseout", l);
     window.addEventListener("scroll", i, true);
@@ -5175,6 +5194,7 @@ function GlobalTooltip() {
       }
     });
     return () => {
+      document.removeEventListener("click", refresh);
       document.removeEventListener("mouseover", s);
       document.removeEventListener("mouseout", l);
       window.removeEventListener("scroll", i, true);
