@@ -7672,7 +7672,7 @@ alter table test_cases add column if not exists content_updated_at timestamptz;`
 var reportUrl = (sessionId, key) => `${window.location.origin}/api/report?session=${sessionId}&key=${key}`;
 var newReportKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, "0")).join("");
 var REPORT_SETUP_SQL = "alter table sessions add column if not exists report_key text;";
-function CopyField({ value, label = "Copy" }) {
+function CopyField({ value, label = "Copy", openable = false }) {
   let [done, setDone] = useState(false);
   return (
     <div className="flex gap-1.5">
@@ -7692,6 +7692,17 @@ function CopyField({ value, label = "Copy" }) {
         {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <Copy className="w-3.5 h-3.5" />}
         {done ? "Copied" : label}
       </button>
+      {openable && (
+        <a
+          href={value}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex-shrink-0 h-8 px-3 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium border border-gray-700 text-gray-200 hover:bg-gray-800"
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          Open
+        </a>
+      )}
     </div>
   );
 }
@@ -8148,7 +8159,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
       <AdminCard title="Invite people" desc="Share one link. People pick their role when they open it, and enter the code if it’s on." unsaved={V || codesChanged}>
         <div>
           <div className="text-xs font-medium text-gray-400 mb-1.5">Session link</div>
-          <CopyField value={sessionUrl(e.id)} />
+          <CopyField value={sessionUrl(e.id)} openable />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="border border-gray-800 rounded-sm p-3.5 space-y-3">
