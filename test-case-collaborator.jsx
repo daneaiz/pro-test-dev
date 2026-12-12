@@ -11876,7 +11876,7 @@ function ModuleGroupedList({ items, allTests, statusOf, selectedId, renderRow, g
   let selModule = sel ? String(sel.module || "").trim() || "Other" : null;
   return (
     <div className="p-1.5 flex flex-col gap-px">
-      {groupByModule(items).map((g) => {
+      {groupByModule(items).map((g, gi) => {
         // The group holding the selected test always stays open.
         let closed = collapsed[g.module] && g.module !== selModule;
         let all = (allTests || []).filter((t) => (String(t.module || "").trim() || "Other") === g.module);
@@ -11886,9 +11886,9 @@ function ModuleGroupedList({ items, allTests, statusOf, selectedId, renderRow, g
             <button
               onClick={() => setCollapsed((c) => ({ ...c, [g.module]: !closed }))}
               aria-expanded={!closed}
-              className="w-full flex items-center gap-1 px-1.5 pt-2.5 pb-1 text-xs text-gray-400 hover:text-gray-200 rounded-sm text-left"
+              className={`sticky top-0 z-10 w-full flex items-center gap-1.5 px-2 py-1.5 ${gi ? "mt-2" : ""} mb-0.5 text-xs font-semibold text-gray-200 bg-gray-950 border border-gray-800 hover:border-gray-700 rounded-sm text-left`}
             >
-              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${closed ? "" : "rotate-90"}`} />
+              <ChevronRight className={`w-3.5 h-3.5 text-gray-500 transition-transform ${closed ? "" : "rotate-90"}`} />
               <span className="truncate">{g.module}</span>
               <span className="ml-auto tabular-nums text-gray-500">
                 {done}/{all.length}
