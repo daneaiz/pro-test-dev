@@ -7324,7 +7324,7 @@ function ReadmeEditor({ session: e }) {
             type="button"
             onClick={_}
             disabled={i || t === null || r === t}
-            className="px-2.5 py-1 text-[11px] font-medium bg-gray-950 border border-gray-800 text-gray-200 rounded-sm hover:bg-gray-700 disabled:opacity-40"
+            className="px-3 py-1.5 text-xs font-medium rounded-sm bg-emerald-600 text-gray-950 hover:bg-emerald-500 disabled:bg-gray-800 disabled:text-gray-500 disabled:cursor-not-allowed"
           >
             {i ? "Saving…" : "Save read me"}
           </button>
