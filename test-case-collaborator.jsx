@@ -8578,15 +8578,18 @@ function PreviewSetting({ session }) {
     </div>
   );
 }
-function AdminCard({ title, desc, children, unsaved = false }) {
+function AdminCard({ title, desc, children, unsaved = false, action = null }) {
   return (
     <section className={`bg-gray-900 border rounded-sm ${unsaved ? "border-gray-600" : "border-gray-800"}`}>
-      <div className="px-5 pt-4 pb-3 border-b border-gray-800">
-        <h3 className="text-sm font-semibold text-gray-100 flex items-center gap-2">
-          {title}
-          {unsaved && <span className="px-1.5 py-0.5 rounded-sm bg-yellow-500/15 text-yellow-300 text-[11px] font-medium">Unsaved</span>}
-        </h3>
-        {desc && <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{desc}</p>}
+      <div className="px-5 pt-4 pb-3 border-b border-gray-800 flex items-start gap-3">
+        <div className="flex-1 min-w-0">
+          <h3 className="text-sm font-semibold text-gray-100 flex items-center gap-2">
+            {title}
+            {unsaved && <span className="px-1.5 py-0.5 rounded-sm bg-yellow-500/15 text-yellow-300 text-[11px] font-medium">Unsaved</span>}
+          </h3>
+          {desc && <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{desc}</p>}
+        </div>
+        {action}
       </div>
       <div className="px-5 py-4 space-y-5">{children}</div>
     </section>
@@ -8891,24 +8894,21 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
           <div className="font-bold text-gray-100">New session</div>
         </div>
       </header>
-      <main className="max-w-3xl mx-auto px-8 py-10 space-y-7">
-        <div>
-          <label className="block text-xs font-medium text-gray-400 mb-1.5">
-            Session name
-          </label>
+      <main className="max-w-3xl mx-auto px-8 py-10 space-y-5">
+        <AdminCard title="Session name" desc="What everyone sees at the top of the session.">
           <input
             type="text"
             value={a}
             onChange={(P) => r(P.target.value)}
             placeholder="e.g. Q2 2026 UAT, Customisation Module"
+            aria-label="Session name"
             className="w-full px-3 py-2 bg-gray-950 border border-gray-800 text-gray-100 placeholder-gray-500 rounded-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
           />
-        </div>
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-xs font-medium text-gray-400">
-              Test cases
-            </label>
+        </AdminCard>
+        <AdminCard
+          title="Test cases"
+          desc="Drop your test plan file, or import it from a Google Sheets link."
+          action={
             <button
               type="button"
               onClick={F}
@@ -8925,7 +8925,9 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
                 </Fragment>
               )}
             </button>
-          </div>
+          }
+        >
+          <div>
           <div
             onClick={() => V.current?.click()}
             onDragOver={(P) => {
@@ -9060,7 +9062,9 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
               {u}
             </div>
           )}
-        </div>
+          </div>
+        </AdminCard>
+        <AdminCard title="People and access" desc="Who's testing, who's fixing, and the codes they enter to get in.">
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
             Testers{" "}
@@ -9147,10 +9151,12 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
             onRestoreHidden={fe}
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-800">
           <CodeField label="Tester access code" value={g} onChange={v} onRegen={() => v(randomCode())} required={testerCodeReq} onRequiredChange={setTesterCodeReq} />
           <CodeField label="Developer access code" value={k} onChange={C} onRegen={() => C(randomCode())} required={devCodeReq} onRequiredChange={setDevCodeReq} />
         </div>
+        </AdminCard>
+        <AdminCard title="Optional extras" desc="You can change these later in the session's settings.">
         <SampleFilesPicker files={sampleFiles} setFiles={setSampleFiles} />
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
@@ -9186,6 +9192,7 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
             )}
           </div>
         </div>
+        </AdminCard>
         {A && (
           <div className="p-3 bg-red-950/40 border border-red-800 rounded-sm text-sm text-red-300">
             <strong>Create failed:</strong> {A}
