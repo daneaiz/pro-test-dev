@@ -11869,16 +11869,21 @@ function SidebarIconButton({ active, onClick, title, children }) {
 }
 function ModuleGroupedList({ items, allTests, statusOf, selectedId, renderRow, grouped = true }) {
   let [collapsed, setCollapsed] = useState({});
+  let selModuleNow = (() => {
+    let t = (allTests || []).find((x) => x.id === selectedId);
+    return t ? String(t.module || "").trim() || "Other" : null;
+  })();
+  // Moving to a test inside a folded group opens that group. Folding the open test's group is fine.
+  useEffect(() => {
+    if (selModuleNow) setCollapsed((c) => (c[selModuleNow] ? { ...c, [selModuleNow]: false } : c));
+  }, [selectedId]);
   if (!grouped || sameModuleForAll(allTests)) {
     return <div className="p-1.5 flex flex-col gap-px">{items.map(renderRow)}</div>;
   }
-  let sel = (allTests || []).find((t) => t.id === selectedId);
-  let selModule = sel ? String(sel.module || "").trim() || "Other" : null;
   return (
     <div className="p-1.5 flex flex-col gap-px">
       {groupByModule(items).map((g, gi) => {
-        // The group holding the selected test always stays open.
-        let closed = collapsed[g.module] && g.module !== selModule;
+        let closed = !!collapsed[g.module];
         let all = (allTests || []).filter((t) => (String(t.module || "").trim() || "Other") === g.module);
         let done = all.filter((t) => (statusOf(t) || "Not Tested") !== "Not Tested").length;
         return (
@@ -11886,7 +11891,7 @@ function ModuleGroupedList({ items, allTests, statusOf, selectedId, renderRow, g
             <button
               onClick={() => setCollapsed((c) => ({ ...c, [g.module]: !closed }))}
               aria-expanded={!closed}
-              className={`sticky top-0 z-10 w-full flex items-center gap-1.5 px-2 py-1.5 ${gi ? "mt-2" : ""} mb-0.5 text-xs font-semibold text-gray-200 bg-gray-950 border border-gray-800 hover:border-gray-700 rounded-sm text-left`}
+              className={`sticky top-0 z-10 w-full flex items-center gap-1.5 px-2 py-1.5 ${gi ? "mt-2" : ""} mb-0.5 text-xs font-semibold text-gray-200 bg-gray-950 hover:bg-gray-800 rounded-sm text-left`}
             >
               <ChevronRight className={`w-3.5 h-3.5 text-gray-500 transition-transform ${closed ? "" : "rotate-90"}`} />
               <span className="truncate">{g.module}</span>
