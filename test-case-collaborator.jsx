@@ -12148,6 +12148,14 @@ function TesterSidebar({
       {!mobile && <SidebarResizeHandle width={sideW} setWidth={setSideW} />}
       <div className="px-3 pt-3 pb-3 border-b border-gray-800 flex flex-col gap-2.5">
         <div className="flex items-center gap-1.5 min-w-0 min-h-[28px]">
+          <button
+            onClick={t}
+            className="-ml-1 w-7 h-7 flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 flex-shrink-0"
+            title="Hide test list"
+            aria-label="Hide the test list"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
           <h2 className="flex-1 min-w-0 truncate text-sm font-semibold text-gray-100">{a}</h2>
         </div>
         <div
@@ -12308,7 +12316,7 @@ function TesterSidebar({
           />
         )}
       </div>
-      <SidebarFooter name={r} role="Tester" onCollapse={t} onSettings={() => D(true)} grouped={listGrouped} onToggleGrouped={sameModuleForAll(l) ? null : setListGrouped} />
+      <SidebarFooter name={r} role="Tester" onSettings={() => D(true)} grouped={listGrouped} onToggleGrouped={sameModuleForAll(l) ? null : setListGrouped} />
       <SettingsModal
         open={!!E}
         baseUrl={T}
@@ -15392,6 +15400,14 @@ function DevSidebar({
       {!mobile && <SidebarResizeHandle width={sideW} setWidth={setSideW} />}
       <div className="px-3 pt-3 pb-3 border-b border-gray-800 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 min-w-0 min-h-[28px]">
+          <button
+            onClick={t}
+            className="-ml-1 w-7 h-7 flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 flex-shrink-0"
+            title="Hide test list"
+            aria-label="Hide the test list"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
           <h2 className="flex-1 min-w-0 truncate text-sm font-semibold text-gray-100">{a}</h2>
           <LiveReportButton url={reportLinkUrl} />
           <button
@@ -15588,7 +15604,7 @@ function DevSidebar({
           </div>
         </div>
       )}
-      <SidebarFooter name={r} role="Developer" onCollapse={t} onSettings={() => E(true)} grouped={listGrouped} onToggleGrouped={sameModuleForAll(l) ? null : setListGrouped} />
+      <SidebarFooter name={r} role="Developer" onSettings={() => E(true)} grouped={listGrouped} onToggleGrouped={sameModuleForAll(l) ? null : setListGrouped} />
       {exportOpen && (
         <ExportIssuesModal
           sessionName={a}
