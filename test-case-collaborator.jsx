@@ -7759,7 +7759,7 @@ function LiveReportButton({ url }) {
           <div className="text-xs text-gray-400 leading-relaxed mb-2.5">
             Always up to date, with every test and result. Paste the link into Claude (or another AI assistant) so it can read the findings.
           </div>
-          <CopyField value={url} label="Copy link" />
+          <CopyField value={url} />
           <div className="flex items-center gap-3 mt-2 text-xs">
             <a href={url} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-gray-100 underline underline-offset-2">
               Open report
@@ -7877,9 +7877,9 @@ function ReportLinkSection({ session }) {
       {key ? (
         <div className="space-y-2">
           <div className="text-[11px] text-gray-400">For AI assistants (plain text report)</div>
-          <CopyField value={reportUrl(session.id, key)} label="Copy link" />
+          <CopyField value={reportUrl(session.id, key)} />
           <div className="text-[11px] text-gray-400 pt-1">Test Overview, for anyone in the company (read-only sheet)</div>
-          <CopyField value={managerUrl(session.id, key)} label="Copy link" />
+          <CopyField value={managerUrl(session.id, key)} />
           <div className="flex items-center gap-3 text-xs">
             <a href={reportUrl(session.id, key)} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-gray-100 underline underline-offset-2">
               Open report
@@ -8148,7 +8148,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
       <AdminCard title="Invite people" desc="Share one link. People pick their role when they open it, and enter the code if it’s on." unsaved={V || codesChanged}>
         <div>
           <div className="text-xs font-medium text-gray-400 mb-1.5">Session link</div>
-          <CopyField value={sessionUrl(e.id)} label="Copy link" />
+          <CopyField value={sessionUrl(e.id)} />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="border border-gray-800 rounded-sm p-3.5 space-y-3">
