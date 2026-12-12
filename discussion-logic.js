@@ -108,8 +108,9 @@ export const popupSpot = ({ mode, open, phone }) => (mode === 'panel' && open ? 
 // What a key press in the message box does: 'send', 'newline', or null (leave it to the browser).
 // Enter sends; Cmd/Ctrl/Shift+Enter adds a new line. On touch screens Enter stays a new line
 // (Post sends), and never act mid-composition (e.g. picking a character in a Japanese IME).
-export const composerKey = ({ key, meta, ctrl, shift, composing, touch }) => {
-  if (key !== 'Enter' || composing || touch) return null;
+export const composerKey = ({ key, meta, ctrl, shift, composing, touch, keyCode }) => {
+  // Safari reports isComposing=false on the Enter that confirms a character; keyCode 229 gives it away.
+  if (key !== 'Enter' || composing || keyCode === 229 || touch) return null;
   return meta || ctrl || shift ? 'newline' : 'send';
 };
 

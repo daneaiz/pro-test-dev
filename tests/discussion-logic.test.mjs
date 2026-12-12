@@ -153,3 +153,8 @@ test('startsGroup: same person within 5 minutes stacks under one name line', () 
   assert.equal(startsGroup(msg('Sam', 'tester', 0), msg('Sam', 'dev', 1)), true); // same name, other role
   assert.equal(startsGroup(msg('Tess', 'tester', 0, 'system'), msg('Tess', 'tester', 1)), true); // after a status line
 });
+
+test('composerKey: Enter while picking a character in a Japanese/Chinese keyboard (Safari keyCode 229) does not send', () => {
+  assert.equal(composerKey({ key: 'Enter', meta: false, ctrl: false, shift: false, composing: false, touch: false, keyCode: 229 }), null);
+  assert.equal(composerKey({ key: 'Enter', meta: false, ctrl: false, shift: false, composing: false, touch: false, keyCode: 13 }), 'send');
+});

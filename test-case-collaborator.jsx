@@ -26,7 +26,7 @@ import {
   systemLineText, canEdit, canDelete, validateBody, unreadMap, mentionCount, newlyMentioned, discussionExportLines,
   chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey, startsGroup,
 } from "./discussion-logic.js";
-import { testAddress, autoRole, LAST_ROLE_KEY } from "./link-logic.js";
+import { testAddress, autoRole, LAST_ROLE_KEY, linkIdOf, pickerAddress, wantsPicker } from "./link-logic.js";
 import {
   Clock,
   CircleCheck,
@@ -1319,7 +1319,7 @@ var parseWorkbookFile = async (e) => {
       });
       return _;
     });
-    // Chapter rows (e.g. "Chapter 2 · Leads, Add, find and work leads…") sit between tests: the tests
+    // Chapter rows (e.g. "Chapter 2 · Leads — Add, find and work leads…") sit between tests: the tests
     // below one get "Ch 2 · Leads" as their Focus area, so the Focus filter works as a chapter filter.
     let chapter = "";
     p.forEach((row) => {
@@ -4925,7 +4925,7 @@ function ManagerView({ sessionId, accessKey }) {
                           <span className="font-mono text-[11px] text-gray-500 sm:mt-0.5 flex-shrink-0">{t.test_id || "—"}</span>
                           <div className="min-w-0">
                             <a
-                              href={testLinkUrl(sessionId, t.test_id)}
+                              href={testLinkUrl(sessionId, linkIdOf(t))}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-gray-100 font-medium hover:underline underline-offset-2"
@@ -5315,7 +5315,7 @@ function useOpenLinkedTest(testCases, tabNames, selectTest, setTab, { sessionId,
   useEffect(() => {
     if (!done.current) return;
     let tc = (testCases || []).find((r) => r.id === selectedId);
-    let next = window.location.pathname + testAddress({ sessionId, testId: tc?.test_id || "", tab });
+    let next = window.location.pathname + testAddress({ sessionId, testId: linkIdOf(tc), tab });
     if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, "", next);
   }, [selectedId, tab, testCases]);
   return pending;
@@ -9665,7 +9665,7 @@ function PortalPicker({ sessionId: e }) {
           saved.dev = !!JSON.parse(localStorage.getItem(`uat-pro-dev-${e}`) || "{}").name;
           last = localStorage.getItem(LAST_ROLE_KEY(e));
         } catch {}
-        let role = saved.tester || saved.dev ? autoRole({ access: await myAccess(e).catch(() => []), saved, last }) : null;
+        let role = (saved.tester || saved.dev) && !wantsPicker(window.location.search) ? autoRole({ access: await myAccess(e).catch(() => []), saved, last }) : null;
         if (p) return;
         if (role) {
           window.history.replaceState(null, "", withDeepLink(portalUrl(role, e)));
@@ -9942,7 +9942,7 @@ function TesterEntry({ sessionId: e }) {
     try {
       localStorage.removeItem(`uat-pro-tester-${e}`);
     } catch {}
-    navigateTo(sessionUrl(e));
+    navigateTo(window.location.pathname + pickerAddress(e));
   };
   // the portals work on phones, so no "Best on desktop" stop.
   if (false && d && !c) {
@@ -11386,7 +11386,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
   return (
     <BaseUrlContext.Provider value={b}>
     <PeopleContext.Provider value={{ names: sessionPeople(e), me: t }}>
-    <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, tc.test_id, viewTab)}>
+    <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, linkIdOf(tc), viewTab)}>
       <div className="app-vh flex flex-col bg-gray-950 overflow-hidden text-gray-100 sm:pr-11">
       <div className="flex-1 min-h-0 flex">
         {previewUrl && <PreviewPanel url={previewUrl} onClose={() => setPreviewUrl(null)} onNavigate={setPreviewUrl} />}
@@ -12777,7 +12777,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
         </div>
         {actions}
       </div>
-      <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-6 flex flex-col">
+      <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-10 flex flex-col">
         {d.error && <div className="text-xs text-red-300">{d.error}</div>}
         {d.loading && <div className="text-sm text-gray-500">Loading…</div>}
         {!d.loading && d.messages.length === 0 && <div className="text-sm text-gray-500">Nothing on this test yet. Ask a question or share what you’re seeing.</div>}
@@ -12864,7 +12864,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
             setErr("");
           }}
           onKeyDown={(ev) => {
-            let what = composerKey({ key: ev.key, meta: ev.metaKey, ctrl: ev.ctrlKey, shift: ev.shiftKey, composing: ev.nativeEvent.isComposing, touch: isTouch });
+            let what = composerKey({ key: ev.key, meta: ev.metaKey, ctrl: ev.ctrlKey, shift: ev.shiftKey, composing: ev.nativeEvent.isComposing, keyCode: ev.nativeEvent.keyCode, touch: isTouch });
             if (what === "send") {
               ev.preventDefault();
               send();
@@ -13796,7 +13796,7 @@ function DevEntry({ sessionId: e }) {
     try {
       localStorage.removeItem(`uat-pro-dev-${e}`);
     } catch {}
-    navigateTo(sessionUrl(e));
+    navigateTo(window.location.pathname + pickerAddress(e));
   };
   // the portals work on phones, so no "Best on desktop" stop.
   if (false && d && !c) {
@@ -14286,7 +14286,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
   return (
     <BaseUrlContext.Provider value={b}>
     <PeopleContext.Provider value={{ names: sessionPeople(e), me: t }}>
-    <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, tc.test_id, devTab)}>
+    <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, linkIdOf(tc), devTab)}>
       <div className="app-vh flex flex-col bg-gray-950 overflow-hidden text-gray-100 sm:pr-11">
       <div className="flex-1 min-h-0 flex">
         {previewUrl && <PreviewPanel url={previewUrl} onClose={() => setPreviewUrl(null)} onNavigate={setPreviewUrl} />}

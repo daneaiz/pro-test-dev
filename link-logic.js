@@ -18,3 +18,10 @@ export const autoRole = ({ access, saved, last }) => {
   if (both.length === 2 && both.includes(last)) return last;
   return null;
 };
+
+// What a link uses to name a test: its test ID, or its internal id when the sheet gave it none.
+export const linkIdOf = (tc) => (tc ? String(tc.test_id || '').trim() || tc.id || '' : '');
+
+// Logging out goes to the role picker, which must not reopen another saved role straight away.
+export const pickerAddress = (sessionId) => `?session=${encodeURIComponent(sessionId)}&pick=1`;
+export const wantsPicker = (search) => new URLSearchParams(search).has('pick');
