@@ -8492,9 +8492,11 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
         />
       )}
       {(dirty || S || x) && (
-        <div className="sticky bottom-0 z-10 -mx-1 px-4 py-3 flex items-center gap-3 bg-gray-900 border border-gray-700 rounded-sm shadow-2xl">
-          <span className="flex-1 text-sm text-gray-300">{sheetUrlBad ? "Fix the Google Sheet link to save." : "You have unsaved changes. Cards with changes are marked Unsaved."}</span>
-          <button onClick={discard} disabled={S} className="px-3 py-1.5 text-sm text-gray-400 hover:text-gray-200">
+        <div className="sticky bottom-4 z-10 -mx-1 mb-4 rounded-sm bg-gray-900 shadow-2xl">
+        <div className="px-4 py-3 flex items-center gap-3 rounded-sm bg-yellow-500/15 border border-yellow-500/60">
+          <span className="w-2 h-2 rounded-full bg-yellow-400 flex-shrink-0" aria-hidden="true" />
+          <span className="flex-1 text-sm font-medium text-gray-100">{sheetUrlBad ? "Fix the Google Sheet link to save." : "You have unsaved changes. Cards with changes are marked Unsaved."}</span>
+          <button onClick={discard} disabled={S} className="px-3 py-1.5 text-sm text-gray-300 hover:text-gray-100">
             Discard
           </button>
           <button
@@ -8504,6 +8506,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
           >
             {S ? "Saving…" : "Save"}
           </button>
+        </div>
         </div>
       )}
       {resyncOpen && (
