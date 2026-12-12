@@ -12777,7 +12777,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
         </div>
         {actions}
       </div>
-      <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col">
+      <div ref={listRef} onScroll={onListScroll} className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-6 flex flex-col">
         {d.error && <div className="text-xs text-red-300">{d.error}</div>}
         {d.loading && <div className="text-sm text-gray-500">Loading…</div>}
         {!d.loading && d.messages.length === 0 && <div className="text-sm text-gray-500">Nothing on this test yet. Ask a question or share what you’re seeing.</div>}
@@ -12852,7 +12852,9 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
           );
         })}
       </div>
-      <div className="flex-shrink-0 p-4 border-t border-gray-800">
+      <div className="relative flex-shrink-0 px-4 pb-4 pt-1 bg-gray-900">
+        {/* Messages fade out as they scroll under the message box. */}
+        <div aria-hidden="true" className="pointer-events-none absolute left-0 right-0 bottom-full h-10 bg-gradient-to-t from-gray-900 to-transparent" />
         <div className="relative">
         <MentionTextarea
           value={draft}
