@@ -12804,6 +12804,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
                   Edit
                 </button>
               )}
+              {mayEdit && mayDelete && <span aria-hidden="true" className="self-stretch w-px bg-gray-700" />}
               {mayDelete && (
                 <button className="hover:text-red-300" onClick={() => setConfirmDel(m.id)}>
                   Delete
