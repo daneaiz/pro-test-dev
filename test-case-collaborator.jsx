@@ -11947,7 +11947,7 @@ function SidebarFooter({ name, role, onSettings, grouped, onToggleGrouped, onCol
         <button
           onClick={() => onToggleGrouped(!grouped)}
           className="w-7 h-7 flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-          title={grouped ? "Grouped by module · Switch to a plain list in sheet order" : "Plain list in sheet order · Switch to grouping by module"}
+          title={grouped ? "Grouped by module" : "Plain list in sheet order"}
           aria-label={grouped ? "Show as a plain list" : "Group by module"}
         >
           {grouped ? <LayoutList className="w-4 h-4" /> : <List className="w-4 h-4" />}
