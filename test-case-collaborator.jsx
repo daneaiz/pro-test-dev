@@ -11948,7 +11948,7 @@ function ShowAllFooter({ shown, total, onShowAll }) {
 }
 function SidebarFooter({ name, role, onSettings, grouped, onToggleGrouped, onCollapse }) {
   return (
-    <div className="border-t border-gray-800 pl-2 pr-2 py-2 flex items-center gap-2 text-sm">
+    <div className="border-t border-gray-800 pl-3 pr-2 py-2 flex items-center gap-2 text-sm">
       {onCollapse && (
         <button
           onClick={onCollapse}
@@ -12148,15 +12148,15 @@ function TesterSidebar({
       {!mobile && <SidebarResizeHandle width={sideW} setWidth={setSideW} />}
       <div className="px-3 pt-3 pb-3 border-b border-gray-800 flex flex-col gap-2.5">
         <div className="flex items-center gap-1.5 min-w-0 min-h-[28px]">
+          <h2 className="flex-1 min-w-0 truncate text-sm font-semibold text-gray-100">{a}</h2>
           <button
             onClick={t}
-            className="-ml-1 w-7 h-7 flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 flex-shrink-0"
+            className="-mr-1 w-7 h-7 flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 flex-shrink-0"
             title="Hide test list"
             aria-label="Hide the test list"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
-          <h2 className="flex-1 min-w-0 truncate text-sm font-semibold text-gray-100">{a}</h2>
         </div>
         <div
           title={`${counts.Pass || 0} pass · ${failed} fail · ${counts.Blocked || 0} blocked · ${counts["Needs Review"] || 0} needs review · ${counts["Not Tested"] || 0} not tested`}
@@ -15400,15 +15400,15 @@ function DevSidebar({
       {!mobile && <SidebarResizeHandle width={sideW} setWidth={setSideW} />}
       <div className="px-3 pt-3 pb-3 border-b border-gray-800 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 min-w-0 min-h-[28px]">
+          <h2 className="flex-1 min-w-0 truncate text-sm font-semibold text-gray-100">{a}</h2>
           <button
             onClick={t}
-            className="-ml-1 w-7 h-7 flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 flex-shrink-0"
+            className="-mr-1 w-7 h-7 flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 flex-shrink-0"
             title="Hide test list"
             aria-label="Hide the test list"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
-          <h2 className="flex-1 min-w-0 truncate text-sm font-semibold text-gray-100">{a}</h2>
           <LiveReportButton url={reportLinkUrl} />
           <button
             onClick={() => setExportOpen(true)}
