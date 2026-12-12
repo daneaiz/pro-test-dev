@@ -11408,6 +11408,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
     <BaseUrlContext.Provider value={b}>
     <PeopleContext.Provider value={{ names: sessionPeople(e), me: t }}>
     <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, linkIdOf(tc), viewTab)}>
+    <TestNavContext.Provider value={!j && !isPhone ? (() => { let ni = H.findIndex((z) => z.id === x); return { onShowList: () => M(true), pos: ni >= 0 ? ni + 1 : "–", total: H.length, onPrev: ni > 0 ? () => g(H[ni - 1].id) : null, onNext: ni >= 0 && ni < H.length - 1 ? () => g(H[ni + 1].id) : ni < 0 && H.length ? () => g(H[0].id) : null }; })() : null}>
       <div className="app-vh flex flex-col bg-gray-950 overflow-hidden text-gray-100 sm:pr-11">
       <div className="flex-1 min-h-0 flex">
         {previewUrl && <PreviewPanel url={previewUrl} onClose={() => setPreviewUrl(null)} onNavigate={setPreviewUrl} />}
@@ -11481,7 +11482,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
             );
           })()}
           {/* The "Show test list" button sits at the left end of the floating Pings / Read me row. */}
-          {!j && !isPhone && (
+          {!j && !isPhone && (otherOpen || !P) && (
             <button
               onClick={() => M(true)}
               className="fixed bottom-14 left-4 z-30 w-9 h-[34px] flex items-center justify-center bg-gray-900 border border-gray-700 rounded-sm shadow-lg text-gray-400 hover:text-gray-100 transition-transform duration-200 ease-out"
@@ -11629,6 +11630,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
         )}
       </div>
       </div>
+    </TestNavContext.Provider>
     </TestLinkContext.Provider>
     </PeopleContext.Provider>
     </BaseUrlContext.Provider>
@@ -12370,6 +12372,29 @@ function StatusPill({ status }) {
     </span>
   );
 }
+// When the test list is hidden (desktop), the test header offers: show the list, previous / next test.
+var TestNavContext = createContext(null);
+function TestNav() {
+  let nav = useContext(TestNavContext);
+  if (!nav) return null;
+  let btn = "w-6 h-6 inline-flex items-center justify-center rounded-sm text-gray-400 hover:bg-gray-800 hover:text-gray-100 disabled:opacity-30 disabled:hover:bg-transparent";
+  return (
+    <div className="flex items-center gap-0.5 mr-1 pr-2 border-r border-gray-800">
+      <button className={btn} onClick={nav.onShowList} title="Show test list" aria-label="Show test list">
+        <PanelLeftOpen className="w-4 h-4" />
+      </button>
+      <button className={btn} onClick={nav.onPrev || undefined} disabled={!nav.onPrev} title="Previous test" aria-label="Previous test">
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <span className="px-0.5 text-[11px] tabular-nums text-gray-500">
+        {nav.pos} / {nav.total}
+      </span>
+      <button className={btn} onClick={nav.onNext || undefined} disabled={!nav.onNext} title="Next test" aria-label="Next test">
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
 function TestCrumb({ tc: e }) {
   return (
     <div className="flex items-center gap-x-1.5 gap-y-1 flex-wrap text-xs text-gray-500">
@@ -12506,7 +12531,10 @@ function DetailHeader({ tc, right, meta = null }) {
     <div className="rd-detail-wrap flex-shrink-0 border-b border-gray-800 bg-gray-900">
     <div className="rd-detail-head flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-3">
       <div className="rd-detail-title min-w-0">
-        <TestCrumb tc={tc} />
+        <div className="flex items-center">
+          <TestNav />
+          <TestCrumb tc={tc} />
+        </div>
         <h1 className="group mt-0.5 text-lg font-semibold leading-snug text-gray-100">
           {tc.title || "Untitled"}
         </h1>
@@ -14308,6 +14336,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
     <BaseUrlContext.Provider value={b}>
     <PeopleContext.Provider value={{ names: sessionPeople(e), me: t }}>
     <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, linkIdOf(tc), devTab)}>
+    <TestNavContext.Provider value={!T && !isPhone ? (() => { let ni = ie.findIndex((z) => z.id === x); return { onShowList: () => A(true), pos: ni >= 0 ? ni + 1 : "–", total: ie.length, onPrev: ni > 0 ? () => g(ie[ni - 1].id) : null, onNext: ni >= 0 && ni < ie.length - 1 ? () => g(ie[ni + 1].id) : ni < 0 && ie.length ? () => g(ie[0].id) : null }; })() : null}>
       <div className="app-vh flex flex-col bg-gray-950 overflow-hidden text-gray-100 sm:pr-11">
       <div className="flex-1 min-h-0 flex">
         {previewUrl && <PreviewPanel url={previewUrl} onClose={() => setPreviewUrl(null)} onNavigate={setPreviewUrl} />}
@@ -14385,7 +14414,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
             );
           })()}
           {/* The "Show test list" button sits at the left end of the floating Pings / Read me row. */}
-          {!T && !isPhone && (
+          {!T && !isPhone && (otherOpen || !ue) && (
             <button
               onClick={() => A(true)}
               className="fixed bottom-14 left-4 z-30 w-9 h-[34px] flex items-center justify-center bg-gray-900 border border-gray-700 rounded-sm shadow-lg text-gray-400 hover:text-gray-100 transition-transform duration-200 ease-out"
@@ -14531,6 +14560,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
         )}
       </div>
       </div>
+    </TestNavContext.Provider>
     </TestLinkContext.Provider>
     </PeopleContext.Provider>
     </BaseUrlContext.Provider>
