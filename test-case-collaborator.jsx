@@ -12827,7 +12827,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
           );
         })}
       </div>
-      <div className="flex-shrink-0 px-4 pt-2 pb-3 border-t border-gray-800">
+      <div className="flex-shrink-0 p-4 border-t border-gray-800">
         <div className="relative">
         <MentionTextarea
           value={draft}
