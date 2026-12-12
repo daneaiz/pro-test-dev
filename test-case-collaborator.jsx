@@ -7687,7 +7687,7 @@ function CopyField({ value, label = "Copy" }) {
           setDone(true);
           setTimeout(() => setDone(false), 1600);
         }}
-        className={`flex-shrink-0 h-8 px-3 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium ${done ? "bg-green-500/15 text-green-300" : "bg-emerald-600 text-gray-950 hover:bg-emerald-500"}`}
+        className={`flex-shrink-0 h-8 px-3 inline-flex items-center gap-1.5 rounded-sm text-xs font-medium ${done ? "border border-green-500/40 bg-green-500/15 text-green-300" : "border border-gray-700 text-gray-200 hover:bg-gray-800"}`}
       >
         {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : <Copy className="w-3.5 h-3.5" />}
         {done ? "Copied" : label}
