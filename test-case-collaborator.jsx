@@ -27,7 +27,7 @@ import {
   chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey, startsGroup,
 } from "./discussion-logic.js";
 import { testAddress, autoRole, LAST_ROLE_KEY, linkIdOf, pickerAddress, wantsPicker } from "./link-logic.js";
-import { EMOJI_SETS, nameKey, pickKey, emojiFor, randomEmoji } from "./profile-emoji.js";
+import { ALL_EMOJIS, nameKey, pickKey, emojiFor, randomEmoji } from "./profile-emoji.js";
 import {
   Clock,
   CircleCheck,
@@ -496,56 +496,82 @@ function Avatar({ name, role = null, size = 20 }) {
     </span>
   );
 }
-// Options: pick your own profile emoji (saves straight away).
+// Options: pick your own profile emoji (saves straight away). The button opens a grid of all emojis.
 function ProfileEmojiSetting({ myName, myRole }) {
   let { picks, missing, save } = useContext(ProfileEmojiContext);
   let current = emojiFor(picks, myName, myRole);
   let [failed, setFailed] = useState(false);
+  let [open, setOpen] = useState(false);
+  let wrap = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    let away = (ev) => {
+      if (wrap.current && !wrap.current.contains(ev.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
   let pick = async (emoji) => {
+    setOpen(false);
     setFailed(false);
     let ok = await save(myRole, myName, emoji);
     if (!ok) setFailed(true);
   };
   return (
     <div>
-      <div className="flex items-center gap-3 mb-2">
-        <Avatar name={myName} role={myRole} size={40} />
-        <div className="flex-1 min-w-0">
-          <div className="text-[11px] text-gray-400 font-semibold">Profile emoji</div>
-          <div className="text-xs text-gray-500">Shown beside your name in discussions, mentions and pings.</div>
+      <div className="text-[11px] text-gray-400 font-semibold mb-1.5">Profile emoji</div>
+      <div className="flex items-center gap-2">
+        <div
+          ref={wrap}
+          className="relative"
+          onKeyDown={(ev) => {
+            if (ev.key === "Escape" && open) {
+              ev.stopPropagation();
+              setOpen(false);
+            }
+          }}
+        >
+          <button
+            type="button"
+            disabled={missing}
+            onClick={() => setOpen((v) => !v)}
+            aria-haspopup="true"
+            aria-expanded={open}
+            aria-label="Change your emoji"
+            className="flex items-center gap-1 pl-1 pr-1.5 py-1 rounded-sm border border-gray-700 hover:bg-gray-800 disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <Avatar name={myName} role={myRole} size={28} />
+            <ChevronDown className="w-4 h-4 text-gray-400" />
+          </button>
+          {open && (
+            <div className="absolute left-0 top-full mt-1 z-10 w-[19rem] p-1.5 bg-gray-900 border border-gray-700 rounded-sm shadow-2xl grid grid-cols-10 gap-0.5">
+              {ALL_EMOJIS.map((em) => (
+                <button
+                  key={em}
+                  type="button"
+                  onClick={() => pick(em)}
+                  aria-label={`Use ${em}`}
+                  aria-pressed={em === current}
+                  className={`h-7 rounded-sm text-base leading-none hover:bg-gray-800 ${em === current ? "ring-1 ring-gray-400 bg-gray-800" : ""}`}
+                >
+                  {em}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <button
           type="button"
           disabled={missing}
           onClick={() => pick(randomEmoji(current))}
-          className="flex-shrink-0 text-xs font-medium px-2.5 py-1 rounded-sm border border-gray-700 text-gray-200 hover:bg-gray-800 disabled:opacity-40 disabled:pointer-events-none"
+          className="text-xs font-medium px-2.5 py-1.5 rounded-sm border border-gray-700 text-gray-200 hover:bg-gray-800 disabled:opacity-40 disabled:pointer-events-none"
         >
           Surprise me
         </button>
       </div>
-      {missing && <div className="text-xs text-gray-500 mb-2">Saving emojis isn't set up for this session yet.</div>}
-      {failed && !missing && <div className="text-xs text-red-300 mb-2">Couldn't save that one. Try again.</div>}
-      {Object.entries(EMOJI_SETS).map(([set, list]) => (
-        <div key={set} className="mt-2">
-          <div className="text-[11px] text-gray-500 mb-1">{set}</div>
-          <div className="grid grid-cols-10 gap-0.5">
-            {list.map((em) => (
-              <button
-                key={em}
-                type="button"
-                disabled={missing}
-                onClick={() => pick(em)}
-                title={em === current ? "Your emoji" : undefined}
-                aria-label={`Use ${em}`}
-                aria-pressed={em === current}
-                className={`h-7 rounded-sm text-base leading-none hover:bg-gray-800 disabled:opacity-40 disabled:pointer-events-none ${em === current ? "ring-1 ring-gray-400 bg-gray-800" : ""}`}
-              >
-                {em}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <div className="text-xs text-gray-500 mt-1.5">Shown beside your name in discussions, mentions and pings.</div>
+      {missing && <div className="text-xs text-gray-500 mt-1">Saving emojis isn't set up for this session yet.</div>}
+      {failed && !missing && <div className="text-xs text-red-300 mt-1">Couldn't save that one. Try again.</div>}
     </div>
   );
 }
