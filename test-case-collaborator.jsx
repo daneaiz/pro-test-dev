@@ -8312,14 +8312,6 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
               Testers <span className="font-normal text-gray-500">({v.length + i.length})</span>
             </div>
             <div>
-              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
-                <CodeSwitch on={testerReq} onChange={setTesterReq} label="Testers need a code" />
-                <span className="text-xs text-gray-300">Access code</span>
-                {!testerReq && <span className="text-xs text-gray-500">Off</span>}
-              </label>
-              {testerReq && <div className="mt-2"><CopyField value={String(e.tester_code || "")} label="Copy" /></div>}
-            </div>
-            <div>
               <div className="text-[11px] text-gray-500 mb-1.5">People</div>
                 {v.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-2">
@@ -8389,18 +8381,18 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
               <div className="text-[11px] text-gray-500 mb-1">Direct link (skips the role picker)</div>
               <CopyField value={portalUrl("tester", e.id)} label="Copy" />
             </div>
+            <div className="pt-3 border-t border-gray-800">
+              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
+                <CodeSwitch on={testerReq} onChange={setTesterReq} label="Testers need a code" />
+                <span className="text-xs text-gray-300">Access code</span>
+                {!testerReq && <span className="text-xs text-gray-500">Off</span>}
+              </label>
+              {testerReq && <div className="mt-2"><CopyField value={String(e.tester_code || "")} label="Copy" /></div>}
+            </div>
           </div>
           <div className="border border-gray-800 rounded-sm p-3.5 space-y-3">
             <div className="text-sm font-semibold text-gray-100">
               Developers <span className="font-normal text-gray-500">({k.length + d.length})</span>
-            </div>
-            <div>
-              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
-                <CodeSwitch on={devReq} onChange={setDevReq} label="Developers need a code" />
-                <span className="text-xs text-gray-300">Access code</span>
-                {!devReq && <span className="text-xs text-gray-500">Off</span>}
-              </label>
-              {devReq && <div className="mt-2"><CopyField value={String(e.developer_code || "")} label="Copy" /></div>}
             </div>
             <div>
               <div className="text-[11px] text-gray-500 mb-1.5">People</div>
@@ -8471,6 +8463,14 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
             <div>
               <div className="text-[11px] text-gray-500 mb-1">Direct link (skips the role picker)</div>
               <CopyField value={portalUrl("dev", e.id)} label="Copy" />
+            </div>
+            <div className="pt-3 border-t border-gray-800">
+              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
+                <CodeSwitch on={devReq} onChange={setDevReq} label="Developers need a code" />
+                <span className="text-xs text-gray-300">Access code</span>
+                {!devReq && <span className="text-xs text-gray-500">Off</span>}
+              </label>
+              {devReq && <div className="mt-2"><CopyField value={String(e.developer_code || "")} label="Copy" /></div>}
             </div>
           </div>
         </div>
