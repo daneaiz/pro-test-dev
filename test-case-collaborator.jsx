@@ -569,7 +569,6 @@ function ProfileEmojiSetting({ myName, myRole }) {
           Surprise me
         </button>
       </div>
-      <div className="text-xs text-gray-500 mt-1.5">Shown beside your name in discussions, mentions and pings.</div>
       {missing && <div className="text-xs text-gray-500 mt-1">Saving emojis isn't set up for this session yet.</div>}
       {failed && !missing && <div className="text-xs text-red-300 mt-1">Couldn't save that one. Try again.</div>}
     </div>
@@ -12488,7 +12487,7 @@ function TesterSidebar({
         myRole="tester"
         onSwitchRequested={() => V(true)}
         onResetRequested={s ? () => se(true) : undefined}
-        resetDescription="Delete every status, severity, note, observation, step check, recording, and screenshot in your own tab. Other testers' tabs are not affected."
+        resetDescription="Clears everything in your own tab. Other testers aren't affected."
         onClose={() => D(false)}
       />
       {W && (
@@ -15796,7 +15795,7 @@ function DevSidebar({
         myRole="dev"
         onSwitchRequested={() => W(true)}
         onResetRequested={s ? () => F(true) : undefined}
-        resetDescription="Delete every In Progress / Fixed mark you've made in this session, along with any notes you wrote. Other developers' work is not affected."
+        resetDescription="Clears your In progress and Fixed marks and your notes. Other developers aren't affected."
         onClose={() => E(false)}
       />
       {M && (
@@ -16053,7 +16052,6 @@ function ThemeSetting({ onPick = () => {} }) {
           );
         })}
       </div>
-      <div className="text-[11px] text-gray-500 mt-1.5">Saved on this device.</div>
     </div>
   );
 }
@@ -16205,7 +16203,7 @@ function PopupSetting() {
         <input type="checkbox" checked={on} onChange={flip} className="accent-emerald-500 w-4 h-4 mt-0.5" />
         <span className="flex-1 min-w-0">
           <span className="block text-gray-100">Pop-up for new messages</span>
-          <span className="block text-[11px] text-gray-500 leading-snug">A short pop-up when someone writes on another test. Badges and pings stay on.</span>
+          <span className="block text-[11px] text-gray-500 leading-snug">When someone writes on another test.</span>
         </span>
       </label>
     </div>
@@ -16274,7 +16272,6 @@ function SettingsModal({
         <div className="flex-shrink-0 flex items-center gap-2.5 px-5 py-4 border-b border-gray-800">
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-semibold text-gray-100">Options</h3>
-            <div className="text-xs text-gray-500">Your appearance, links and account for this session.</div>
           </div>
           <button onClick={d} className="p-0.5 text-gray-500 hover:text-gray-200" title="Close (Esc)" aria-label="Close options">
             <X className="w-4 h-4" />
@@ -16315,17 +16312,14 @@ function SettingsModal({
             <div className="text-[11px] text-gray-500 mt-2 leading-relaxed">
               {e ? (
                 <Fragment>
-                  Path chips like <span className="font-mono text-gray-400">/escalations</span> become
-                  clickable links to{" "}
+                  <span className="font-mono text-gray-400">/escalations</span> opens{" "}
                   <span className="text-emerald-400 font-mono break-all">
                     {e.replace(/\/+$/, "")}/escalations
-                  </span>{" "}
-                  (opens in a new tab).
+                  </span>
                 </Fragment>
               ) : (
                 <Fragment>
-                  Path chips like <span className="font-mono text-gray-400">/escalations</span> are
-                  click-to-copy. Add a prefix to make them clickable links.
+                  Add a prefix to turn paths like <span className="font-mono text-gray-400">/escalations</span> into links.
                 </Fragment>
               )}
             </div>
