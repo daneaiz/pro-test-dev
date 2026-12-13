@@ -927,9 +927,7 @@ function MentionTextarea({ value: e, onChange: t, onKeyDown: a, onBlur: r, showR
                   onMouseEnter={() => p(g)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 text-left text-xs ${g === c ? "bg-gray-800 text-gray-100" : "text-gray-300"}`}
                 >
-                  <span className="w-6 h-6 rounded-sm bg-violet-950/70 border border-violet-800 text-violet-200 text-[11px] font-bold flex items-center justify-center flex-shrink-0">
-                    {x.charAt(0).toUpperCase()}
-                  </span>
+                  <Avatar name={x} size={20} />
                   <span className="truncate">{x}</span>
                 </button>
               ))}
@@ -7135,6 +7133,7 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
                     className={`w-full text-left px-5 py-3 flex gap-3 transition-colors hover:bg-gray-800/60 ${pg.read_at ? "" : "bg-violet-950/20"}`}
                   >
                     <span className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${pg.read_at ? "bg-transparent" : "bg-red-500"}`} />
+                    <Avatar name={pg.from_name} role={pg.from_role === "developer" || pg.from_role === "dev" ? "dev" : pg.from_role === "tester" ? "tester" : null} size={20} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
                         <span className={`text-sm ${pg.read_at ? "text-gray-300" : "text-gray-100 font-semibold"}`}>
@@ -12093,6 +12092,7 @@ function SidebarFooter({ name, role, onSettings, grouped, onToggleGrouped, onCol
           <PanelLeftClose className="w-4 h-4" />
         </button>
       )}
+      <Avatar name={name} role={role === "Developer" ? "dev" : "tester"} size={20} />
       <span className="font-semibold text-gray-100 truncate">{name}</span>
       <span
         className="flex-shrink-0 text-[10.5px] font-semibold px-1.5 py-px rounded-sm border border-gray-700 text-gray-100"
@@ -13006,6 +13006,9 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
           );
           return (
             <div key={m.id} className={`group relative -mx-2 px-2 py-0.5 rounded-sm hover:bg-gray-800/40 ${start ? (idx ? "mt-3" : "") : ""}`}>
+              <div className="flex gap-2">
+              <div className="w-6 flex-shrink-0">{start && <span className="block pt-0.5"><Avatar name={m.author_name} role={m.author_role} size={24} /></span>}</div>
+              <div className="min-w-0 flex-1">
               {start && (
                 <div className="flex items-baseline gap-1.5 flex-wrap text-[11px] text-gray-500">
                   <span className="text-[13px] font-semibold text-gray-100">{m.author_name}</span>
@@ -13040,6 +13043,8 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
                   {m.edited_at && <span className="ml-1 text-[11px] text-gray-500">(edited)</span>}
                 </div>
               )}
+              </div>
+              </div>
               {tools}
             </div>
           );
