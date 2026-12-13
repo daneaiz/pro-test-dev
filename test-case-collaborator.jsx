@@ -27,6 +27,7 @@ import {
   chatMode, shouldPopup, popupText, popupSpot, POPUP_PREF_KEY, CHAT_HIDDEN_KEY, CHAT_MIN_WIDTH, composerKey, startsGroup,
 } from "./discussion-logic.js";
 import { testAddress, autoRole, LAST_ROLE_KEY, linkIdOf, pickerAddress, wantsPicker } from "./link-logic.js";
+import { EMOJI_SETS, nameKey, pickKey, emojiFor, randomEmoji } from "./profile-emoji.js";
 import {
   Clock,
   CircleCheck,
@@ -418,6 +419,136 @@ var isPingSetupError = (e) => {
   let t = String(e?.message || e || "");
   return (/pings/i.test(t) && /exist|relation|schema cache|find the table/i.test(t)) || /row-level security|permission denied/i.test(t);
 };
+// Profile emojis: everyone's picks for this session ("tester:name" / "dev:name" keys), live.
+// Before the profile_emojis table exists, `missing` is true and everyone just gets their default.
+var ProfileEmojiContext = createContext({ picks: {}, ready: false, missing: false, save: async () => false });
+var isProfileEmojiSetupError = (e) => {
+  let t = String(e?.message || e || "");
+  return e?.code === "42P01" || e?.code === "PGRST205" || (/profile_emojis/i.test(t) && /exist|relation|schema cache|find the table/i.test(t));
+};
+function useProfileEmojis(sessionId) {
+  let [picks, setPicks] = useState({});
+  let [ready, setReady] = useState(false);
+  let [missing, setMissing] = useState(false);
+  let put = (row) => setPicks((r) => ({ ...r, [pickKey(row.role, row.name_key)]: row.emoji }));
+  useEffect(() => {
+    if (!sessionId) return;
+    let dead = false;
+    setPicks({});
+    setReady(false);
+    (async () => {
+      let { data, error } = await supabase.from("profile_emojis").select("role, name_key, emoji").eq("session_id", sessionId);
+      if (dead) return;
+      if (error) {
+        if (isProfileEmojiSetupError(error)) setMissing(true);
+        setReady(true);
+        return;
+      }
+      let m = {};
+      (data || []).forEach((row) => (m[pickKey(row.role, row.name_key)] = row.emoji));
+      setPicks(m);
+      setMissing(false);
+      setReady(true);
+    })();
+    let ch = supabase
+      .channel(`profile-emojis-${sessionId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "profile_emojis", filter: `session_id=eq.${sessionId}` }, (pl) => {
+        if (pl.new && pl.new.emoji) put(pl.new);
+      })
+      .subscribe();
+    return () => {
+      dead = true;
+      supabase.removeChannel(ch);
+    };
+  }, [sessionId]);
+  let save = async (role, name, emoji) => {
+    let key = nameKey(name);
+    if (!sessionId || !key || missing) return false;
+    let before = picks[pickKey(role, key)];
+    put({ role, name_key: key, emoji });
+    let { error } = await supabase
+      .from("profile_emojis")
+      .upsert({ session_id: sessionId, role, name_key: key, emoji, updated_at: new Date().toISOString() }, { onConflict: "session_id,role,name_key" });
+    if (error) {
+      setPicks((r) => {
+        let n = { ...r };
+        if (before) n[pickKey(role, key)] = before;
+        else delete n[pickKey(role, key)];
+        return n;
+      });
+      if (isProfileEmojiSetupError(error)) setMissing(true);
+      return false;
+    }
+    return true;
+  };
+  return { picks, ready, missing, save };
+}
+// An emoji in a soft tinted circle, beside a person's name. role "dev" gets the developer tint.
+function Avatar({ name, role = null, size = 20 }) {
+  let { picks } = useContext(ProfileEmojiContext);
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex items-center justify-center rounded-full flex-shrink-0 leading-none select-none ${role === "dev" ? "bg-dev-500/15" : "bg-gray-800"}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.6) }}
+    >
+      {emojiFor(picks, name, role)}
+    </span>
+  );
+}
+// Options: pick your own profile emoji (saves straight away).
+function ProfileEmojiSetting({ myName, myRole }) {
+  let { picks, missing, save } = useContext(ProfileEmojiContext);
+  let current = emojiFor(picks, myName, myRole);
+  let [failed, setFailed] = useState(false);
+  let pick = async (emoji) => {
+    setFailed(false);
+    let ok = await save(myRole, myName, emoji);
+    if (!ok) setFailed(true);
+  };
+  return (
+    <div>
+      <div className="flex items-center gap-3 mb-2">
+        <Avatar name={myName} role={myRole} size={40} />
+        <div className="flex-1 min-w-0">
+          <div className="text-[11px] text-gray-400 font-semibold">Profile emoji</div>
+          <div className="text-xs text-gray-500">Shown beside your name in discussions, mentions and pings.</div>
+        </div>
+        <button
+          type="button"
+          disabled={missing}
+          onClick={() => pick(randomEmoji(current))}
+          className="flex-shrink-0 text-xs font-medium px-2.5 py-1 rounded-sm border border-gray-700 text-gray-200 hover:bg-gray-800 disabled:opacity-40 disabled:pointer-events-none"
+        >
+          Surprise me
+        </button>
+      </div>
+      {missing && <div className="text-xs text-gray-500 mb-2">Saving emojis isn't set up for this session yet.</div>}
+      {failed && !missing && <div className="text-xs text-red-300 mb-2">Couldn't save that one. Try again.</div>}
+      {Object.entries(EMOJI_SETS).map(([set, list]) => (
+        <div key={set} className="mt-2">
+          <div className="text-[11px] text-gray-500 mb-1">{set}</div>
+          <div className="grid grid-cols-10 gap-0.5">
+            {list.map((em) => (
+              <button
+                key={em}
+                type="button"
+                disabled={missing}
+                onClick={() => pick(em)}
+                title={em === current ? "Your emoji" : undefined}
+                aria-label={`Use ${em}`}
+                aria-pressed={em === current}
+                className={`h-7 rounded-sm text-base leading-none hover:bg-gray-800 disabled:opacity-40 disabled:pointer-events-none ${em === current ? "ring-1 ring-gray-400 bg-gray-800" : ""}`}
+              >
+                {em}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 // Everyone in the session who can be pinged, plus who "I" am.
 var PeopleContext = createContext({ names: [], me: "" });
 var sessionPeople = (e) => {
@@ -10793,6 +10924,7 @@ function TesterTabBar({ names, active, onSelect, me, stats, lockOthers = false, 
 var getTesterStatus = (e) => TESTER_STATUSES.find((t) => t.value === e) || TESTER_STATUSES[0];
 function TesterPortal({ session: e, myName: t, onLogout: a }) {
   let discussionUnread = useDiscussionUnread(e?.id, t, "tester");
+  let profileEmojis = useProfileEmojis(e?.id);
   let [r, o] = useState([]);
   // All testers' findings, grouped by tester. Edits only ever go to my own slot (t).
   let [allF, setAllF] = useState({});
@@ -11407,6 +11539,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
   return (
     <BaseUrlContext.Provider value={b}>
     <PeopleContext.Provider value={{ names: sessionPeople(e), me: t }}>
+    <ProfileEmojiContext.Provider value={profileEmojis}>
     <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, linkIdOf(tc), viewTab)}>
     <TestNavContext.Provider value={!j && !isPhone ? (() => { let ni = H.findIndex((z) => z.id === x); return { onShowList: () => M(true), pos: ni >= 0 ? ni + 1 : "–", total: H.length, onPrev: ni > 0 ? () => g(H[ni - 1].id) : null, onNext: ni >= 0 && ni < H.length - 1 ? () => g(H[ni + 1].id) : ni < 0 && H.length ? () => g(H[0].id) : null }; })() : null}>
       <div className="app-vh flex flex-col bg-gray-950 overflow-hidden text-gray-100 sm:pr-11">
@@ -11632,6 +11765,7 @@ function TesterPortal({ session: e, myName: t, onLogout: a }) {
       </div>
     </TestNavContext.Provider>
     </TestLinkContext.Provider>
+    </ProfileEmojiContext.Provider>
     </PeopleContext.Provider>
     </BaseUrlContext.Provider>
   );
@@ -12325,6 +12459,7 @@ function TesterSidebar({
         resetBaseUrl={M}
         myName={r}
         roleLabel="Signed in"
+        myRole="tester"
         onSwitchRequested={() => V(true)}
         onResetRequested={s ? () => se(true) : undefined}
         resetDescription="Delete every status, severity, note, observation, step check, recording, and screenshot in your own tab. Other testers' tabs are not affected."
@@ -13883,6 +14018,7 @@ function DevEntry({ sessionId: e }) {
 }
 function DevPortal({ session: e, myName: t, onLogout: a }) {
   let discussionUnread = useDiscussionUnread(e?.id, t, "dev");
+  let profileEmojis = useProfileEmojis(e?.id);
   let [r, o] = useState([]);
   // All testers' findings, grouped by tester; the bottom tabs pick whose results to show.
   let [allF, setAllF] = useState({});
@@ -14343,6 +14479,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
   return (
     <BaseUrlContext.Provider value={b}>
     <PeopleContext.Provider value={{ names: sessionPeople(e), me: t }}>
+    <ProfileEmojiContext.Provider value={profileEmojis}>
     <TestLinkContext.Provider value={(tc) => testLinkUrl(e.id, linkIdOf(tc), devTab)}>
     <TestNavContext.Provider value={!T && !isPhone ? (() => { let ni = ie.findIndex((z) => z.id === x); return { onShowList: () => A(true), pos: ni >= 0 ? ni + 1 : "–", total: ie.length, onPrev: ni > 0 ? () => g(ie[ni - 1].id) : null, onNext: ni >= 0 && ni < ie.length - 1 ? () => g(ie[ni + 1].id) : ni < 0 && ie.length ? () => g(ie[0].id) : null }; })() : null}>
       <div className="app-vh flex flex-col bg-gray-950 overflow-hidden text-gray-100 sm:pr-11">
@@ -14570,6 +14707,7 @@ function DevPortal({ session: e, myName: t, onLogout: a }) {
       </div>
     </TestNavContext.Provider>
     </TestLinkContext.Provider>
+    </ProfileEmojiContext.Provider>
     </PeopleContext.Provider>
     </BaseUrlContext.Provider>
   );
@@ -15624,6 +15762,7 @@ function DevSidebar({
         resetBaseUrl={j}
         myName={r}
         roleLabel="Reviewing"
+        myRole="dev"
         onSwitchRequested={() => W(true)}
         onResetRequested={s ? () => F(true) : undefined}
         resetDescription="Delete every In Progress / Fixed mark you've made in this session, along with any notes you wrote. Other developers' work is not affected."
@@ -16048,6 +16187,7 @@ function SettingsModal({
   resetBaseUrl: r,
   myName: o,
   roleLabel: s,
+  myRole = null,
   onSwitchRequested: l,
   onResetRequested: i,
   resetDescription: u,
@@ -16110,6 +16250,8 @@ function SettingsModal({
           </button>
         </div>
         <div className="flex-1 px-5 py-4 space-y-5 overflow-y-auto">
+          {o && myRole && <ProfileEmojiSetting myName={o} myRole={myRole} />}
+          {o && myRole && <div className="border-t border-gray-800" />}
           <ThemeSetting />
           <div className="border-t border-gray-800" />
           <PopupSetting />
