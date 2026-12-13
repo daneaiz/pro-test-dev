@@ -8308,15 +8308,16 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="border border-gray-800 rounded-sm p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-semibold text-gray-100">
-                Testers <span className="font-normal text-gray-500">({v.length + i.length})</span>
-              </div>
-              <CodeSwitch on={testerReq} onChange={setTesterReq} label="Testers need a code" />
+            <div className="text-sm font-semibold text-gray-100">
+              Testers <span className="font-normal text-gray-500">({v.length + i.length})</span>
             </div>
             <div>
-              <div className="text-[11px] text-gray-500 mb-1">{testerReq ? "Access code" : "Code off"}</div>
-              {testerReq && <CopyField value={String(e.tester_code || "")} label="Copy" />}
+              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
+                <CodeSwitch on={testerReq} onChange={setTesterReq} label="Testers need a code" />
+                <span className="text-xs text-gray-300">Access code</span>
+                {!testerReq && <span className="text-xs text-gray-500">Off</span>}
+              </label>
+              {testerReq && <div className="mt-2"><CopyField value={String(e.tester_code || "")} label="Copy" /></div>}
             </div>
             <div>
               <div className="text-[11px] text-gray-500 mb-1.5">People</div>
@@ -8390,15 +8391,16 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
             </div>
           </div>
           <div className="border border-gray-800 rounded-sm p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-sm font-semibold text-gray-100">
-                Developers <span className="font-normal text-gray-500">({k.length + d.length})</span>
-              </div>
-              <CodeSwitch on={devReq} onChange={setDevReq} label="Developers need a code" />
+            <div className="text-sm font-semibold text-gray-100">
+              Developers <span className="font-normal text-gray-500">({k.length + d.length})</span>
             </div>
             <div>
-              <div className="text-[11px] text-gray-500 mb-1">{devReq ? "Access code" : "Code off"}</div>
-              {devReq && <CopyField value={String(e.developer_code || "")} label="Copy" />}
+              <label className="flex items-center gap-2 cursor-pointer select-none w-fit">
+                <CodeSwitch on={devReq} onChange={setDevReq} label="Developers need a code" />
+                <span className="text-xs text-gray-300">Access code</span>
+                {!devReq && <span className="text-xs text-gray-500">Off</span>}
+              </label>
+              {devReq && <div className="mt-2"><CopyField value={String(e.developer_code || "")} label="Copy" /></div>}
             </div>
             <div>
               <div className="text-[11px] text-gray-500 mb-1.5">People</div>
