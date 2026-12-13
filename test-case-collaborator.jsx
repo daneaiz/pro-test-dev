@@ -967,7 +967,7 @@ function MentionTextarea({ value: e, onChange: t, onKeyDown: a, onBlur: r, showR
         <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-gray-900 border border-gray-700 rounded-sm shadow-2xl overflow-hidden">
           {h.length === 0 ? (
             <div className="px-3 py-2 text-xs text-gray-400">
-              No screenshots on this test yet. Upload one under Screenshots, then type # to link it.
+              No screenshots to link yet.
             </div>
           ) : _.length === 0 ? (
             <div className="px-3 py-2 text-xs text-gray-400">No screenshot matches "{u.query}".</div>
@@ -2740,7 +2740,7 @@ function LightApp() {
 
   function renderDetail() {
     if (!selectedId) {
-      detailEl.innerHTML = '<div class="placeholder">Select a test case from the sidebar to view its details.</div>';
+      detailEl.innerHTML = '<div class="placeholder">Pick a test from the list.</div>';
       return;
     }
     var t = tests.find(function(x) { return x.id === selectedId; });
@@ -3765,7 +3765,7 @@ function LightApp() {
                       value={oe.notes}
                       onChange={(L) => H(q.__id, "notes", L.target.value)}
                       rows={4}
-                      placeholder="Observations, summary of issues found, deviations from expected result..."
+                      placeholder="What did you see?"
                       className="w-full px-3 py-2 bg-gray-950 border border-gray-800 text-gray-100 placeholder-gray-500 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y"
                     />
                   </div>
@@ -3777,7 +3777,7 @@ function LightApp() {
                       value={oe.otherObservations}
                       onChange={(L) => H(q.__id, "otherObservations", L.target.value)}
                       rows={3}
-                      placeholder="Anything else worth flagging, UX, performance, side effects..."
+                      placeholder="Anything else?"
                       className="w-full px-3 py-2 bg-gray-950 border border-gray-800 text-gray-100 placeholder-gray-500 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y"
                     />
                   </div>
@@ -4078,7 +4078,7 @@ function LightApp() {
                 <div className="flex-1">
                   <h3 className="text-lg font-bold text-gray-100 mb-1">Reset all data?</h3>
                   <p className="text-sm text-gray-400">
-                    This will permanently delete everything from your current session.
+                    Everything in this session will be deleted.
                   </p>
                 </div>
               </div>
@@ -4094,8 +4094,7 @@ function LightApp() {
                 <li>• Tester names ({m.length})</li>
               </ul>
               <div className="bg-amber-950/40 border border-amber-800 rounded-md p-3 text-sm text-amber-300 mb-5">
-                <strong>This cannot be undone.</strong> Consider exporting your findings first if you want to
-                keep them.
+                <strong>This can't be undone.</strong> Export your findings first to keep them.
               </div>
               <div className="flex justify-between gap-2">
                 <button
@@ -4236,8 +4235,7 @@ ${CSV_GENERATION_PROMPT}`);
         </div>
         {a && (
           <div className="bg-amber-950/40 border border-amber-800 rounded-lg p-3 mb-4 text-sm text-amber-300">
-            <strong>Heads up:</strong> Uploading a new CSV will replace your current test cases and findings.
-            Use the button below to return to your session.
+            <strong>Heads up:</strong> Uploading a new CSV replaces your current tests and findings.
           </div>
         )}
         <div
@@ -4328,7 +4326,7 @@ ${CSV_GENERATION_PROMPT}`);
           <button
             onClick={x}
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium border transition-all ${p ? "bg-green-950/40 border-green-700 text-green-300" : "bg-gray-900 border-gray-700 text-gray-400 hover:text-indigo-300 hover:border-indigo-700 hover:bg-indigo-950/30"}`}
-            title="Copy a prompt for Claude or ChatGPT that writes a test plan spreadsheet (.xlsx) this app can import"
+            title="Copy an AI prompt that writes a test plan"
           >
             {p ? (
               <Fragment>
@@ -4360,7 +4358,7 @@ ${CSV_GENERATION_PROMPT}`);
             </h2>
           </div>
           <p className="text-sm text-gray-400 mb-3">
-            Add one or more tester names. You'll be able to pick from this list on each test case page.
+            Who's testing.
           </p>
           <div className="flex gap-2 mb-3">
             <input
@@ -4373,7 +4371,7 @@ ${CSV_GENERATION_PROMPT}`);
                   g();
                 }
               }}
-              placeholder="Enter name(s), comma-separated (e.g. Alice, Bob, Carol)"
+              placeholder="Names, comma-separated"
               className="flex-1 px-3 py-2 bg-gray-950 border border-gray-800 text-gray-100 placeholder-gray-500 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
             />
             <button
@@ -4541,7 +4539,7 @@ function FocusModeModal({ open: e, onClose: t, testCases: a, currentFocusedIds: 
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-emerald-300 border border-emerald-800 bg-emerald-950/40 rounded-sm hover:bg-emerald-900/50 hover:text-emerald-200 transition-colors"
-                title="Open the test sheet in a new tab (row numbers match)"
+                title="Open the test sheet"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Open Google Sheet
@@ -4909,7 +4907,7 @@ function ManagerView({ sessionId, accessKey }) {
       <div className="min-h-screen bg-gray-950 flex items-center justify-center p-6">
         <div className="max-w-sm text-center">
           <div className="text-base font-semibold text-gray-100 mb-1.5">This link isn’t working</div>
-          <div className="text-sm text-gray-400">The admin may have turned the link off or reset it. Ask them for the current link.</div>
+          <div className="text-sm text-gray-400">Ask the admin for the current link.</div>
         </div>
       </div>
     );
@@ -5083,7 +5081,7 @@ function ManagerView({ sessionId, accessKey }) {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-gray-100 font-medium hover:underline underline-offset-2"
-                              title="Open this test in the app (you’ll be asked to sign in)"
+                              title="Open in the app"
                             >
                               {t.title || "Untitled"}
                             </a>
@@ -5797,7 +5795,7 @@ function AdminPortal() {
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] gap-6 items-start">
                   <div className="lg:sticky lg:top-6">
                     <h2 className="text-lg font-semibold text-gray-100">Sessions</h2>
-                    <p className="text-xs text-gray-500 mt-0.5 mb-3">Each session is one UAT campaign with its own test cases, testers and developers.</p>
+                    <div className="mb-3" />
                     <div className="flex flex-col gap-1.5">
                       {a.map((I) => (
                         <SessionListItem session={I} progress={o[I.id]} selected={I.id === sel.id} onSelect={() => b(I.id)} key={I.id} />
@@ -5950,8 +5948,7 @@ function SheetLinkImport({ onFile: e, disabled: t }) {
         <div className="text-[11px] text-red-300 mt-1.5">{l}</div>
       ) : (
         <div className="text-[11px] text-gray-500 mt-1.5">
-          Only for sheets shared as "Anyone with the link can view". Private sheets: download as .xlsx and drop it
-          above.
+          The sheet must be shared as "Anyone with the link".
         </div>
       )}
     </div>
@@ -6101,8 +6098,7 @@ function SampleFilesPicker({ files: e, setFiles: t }) {
         className="hidden"
       />
       <div className="text-[11px] text-gray-500 mt-1.5">
-        Files testers need, e.g. a zipped sample-files folder. Up to 50 MB each. Testers get a download prompt when
-        they open the session.
+        Files testers can download. Up to 50 MB each.
       </div>
       {r && <div className="text-[11px] text-red-300 mt-1">{r}</div>}
     </div>
@@ -6207,7 +6203,7 @@ function SampleFilesManager({ session: e }) {
             className="hidden"
           />
           <div className="text-[11px] text-gray-500 mt-1.5">
-            Saved straight away. Up to 50 MB each, e.g. a zipped sample-files folder.
+            Up to 50 MB each.
           </div>
         </>
       )}
@@ -6600,7 +6596,7 @@ function PreviewPanel({ url, onClose, onNavigate }) {
         />
       </div>
       <div className="flex-shrink-0 px-3 py-2 border-t border-gray-800 text-[11px] text-gray-500 leading-relaxed">
-        Blank or “refused to connect”? The site may not allow previews, or may need you to sign in here. Use the tab that just opened instead.
+        Blank? Use the tab that just opened.
       </div>
     </aside>
   );
@@ -6851,9 +6847,9 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
   let showCoach = !isDevBar && !coachDone && coachWaiting && (!!readme || hasFiles) && !readmeOpen && !i && !pingsOpen && !aboutOpen;
   let coachText =
     readme && hasFiles
-      ? "New here? Open the Read me for details about these tests, and download the sample files you’ll need."
+      ? "New here? Start with the Read me and sample files."
       : readme
-        ? "New here? Open the Read me for details about these tests before you start."
+        ? "New here? Start with the Read me."
         : "New here? Download the sample files you’ll need for these tests.";
   let coachBubble = (side) => (
     <div
@@ -6962,7 +6958,6 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
             <div className="flex items-center gap-2.5 px-5 py-4 border-b border-gray-800">
               <div className="flex-1 min-w-0">
                 <div className="text-base font-semibold text-gray-100">About this session</div>
-                <div className="text-xs text-gray-500">What this session shows, and anything the sheet didn’t include.</div>
               </div>
               <button onClick={() => setAboutOpen(false)} className="text-gray-500 hover:text-gray-200 p-0.5" title="Close (Esc)">
                 <X className="w-4 h-4" />
@@ -7110,7 +7105,6 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
             <div className="text-base font-bold text-gray-100">
               Pings {unread > 0 && <span className="text-xs font-normal text-gray-500">{unread} unread</span>}
             </div>
-            <div className="text-xs text-gray-500">When someone @mentions you, it shows up here.</div>
           </div>
           {unread > 0 && (
             <button
@@ -7141,7 +7135,7 @@ function TesterSampleFilesBar({ sessionId: e, sessionName: t, myName: n, role = 
           ) : pings.length === 0 ? (
             <div className="p-6 text-center text-sm text-gray-400">
               <AtSign className="w-6 h-6 mx-auto mb-2 text-gray-600" />
-              No pings yet. When someone types <span className="text-violet-300 font-semibold">@{n}</span> in a note, it shows up here.
+              No pings yet.
             </div>
           ) : (
             <div className="divide-y divide-gray-800">
@@ -7471,7 +7465,6 @@ function ReadmeEditor({ session: e }) {
       )}
       <div className="flex items-center justify-between gap-3 mt-1.5">
         <div className="text-[11px] text-gray-500">
-          Shown to testers behind a "Read me" button. "# " title, "## " section, "Term :: description".
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {s && <span className={`text-[11px] ${s === "Saved" ? "text-emerald-400" : "text-gray-400"}`}>{s}</span>}
@@ -7674,9 +7667,7 @@ alter table test_cases add column if not exists content_updated_at timestamptz;`
             ) : (
               <>
                 <div className="text-xs text-gray-400 leading-relaxed">
-                  Tests are matched by tab and test ID. Changed wording is updated, new tests are added, and tests
-                  that disappeared from a tab are hidden, never deleted. Status, severity, notes, screenshots and dev
-                  notes stay attached. Nothing is saved until you confirm.
+                  Changed tests are updated, new ones added, removed ones hidden. Results stay. Nothing saves until you confirm.
                 </div>
                 <div
                   onClick={() => f.current?.click()}
@@ -7916,14 +7907,14 @@ function LiveReportButton({ url }) {
           </div>
           {!url && (
             <div className="text-xs text-gray-400 leading-relaxed">
-              Your admin has turned the report link off for this session, or reset it, so any link shared before no longer works.
-              Ask your admin to turn it on or send you the new link.
+              This report link was turned off or reset.
+              Ask your admin for the new link.
             </div>
           )}
           {url && (
           <Fragment>
           <div className="text-xs text-gray-400 leading-relaxed mb-2.5">
-            Always up to date, with every test and result. Paste the link into Claude (or another AI assistant) so it can read the findings.
+            Live results to paste into an AI assistant.
           </div>
           <CopyField value={url} />
           <div className="flex items-center gap-3 mt-2 text-xs">
@@ -8009,7 +8000,7 @@ function AnnotatedCopiesButton({ sessionId }) {
         disabled={state.busy}
         onClick={run}
         className="h-8 px-3 inline-flex items-center gap-1.5 border border-gray-700 rounded-sm text-xs text-gray-200 hover:bg-gray-800 disabled:opacity-60"
-        title="Save a copy with the drawings baked in for every annotated screenshot, so the report shows them"
+        title="Save copies with the drawings included"
       >
         <ImageIcon className="w-3.5 h-3.5" />
         {state.busy ? (state.total ? `Updating ${state.done} of ${state.total}…` : "Checking…") : "Update annotated screenshots"}
@@ -8044,7 +8035,7 @@ function ReportLinkSection({ session }) {
         <div className="space-y-2">
           <div className="text-[11px] text-gray-400">For AI assistants (plain text report)</div>
           <CopyField value={reportUrl(session.id, key)} />
-          <div className="text-[11px] text-gray-400 pt-1">Test Overview, for anyone in the company (read-only sheet)</div>
+          <div className="text-[11px] text-gray-400 pt-1">Test Overview (read-only sheet)</div>
           <CopyField value={managerUrl(session.id, key)} />
           <div className="flex items-center gap-3 text-xs">
             <a href={reportUrl(session.id, key)} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-gray-100 underline underline-offset-2">
@@ -8053,7 +8044,7 @@ function ReportLinkSection({ session }) {
             <a href={managerUrl(session.id, key)} target="_blank" rel="noopener noreferrer" className="text-gray-300 hover:text-gray-100 underline underline-offset-2">
               Open Test Overview
             </a>
-            <button disabled={busy} onClick={() => save(newReportKey())} className="text-gray-400 hover:text-gray-100" title="Make a new link. The old link stops working straight away.">
+            <button disabled={busy} onClick={() => save(newReportKey())} className="text-gray-400 hover:text-gray-100" title="Old links stop working straight away">
               Reset link
             </button>
             <button disabled={busy} onClick={() => save(null)} className="text-red-400 hover:text-red-300">
@@ -8072,8 +8063,7 @@ function ReportLinkSection({ session }) {
       )}
       {err && <div className="mt-1.5 text-xs text-red-300 break-words">{err}</div>}
       <div className="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
-        Two live, read-only views of every test and result: a plain-text report for AI assistants like Claude, and a sheet-style Test Overview for anyone in the company.
-        They share one secret key: anyone with a link can see the results, so share them only with your team. Reset to stop old links working.
+        Anyone with a link can see the results. Reset to stop old links working.
       </div>
       {key && <AnnotatedCopiesButton sessionId={session.id} />}
     </div>
@@ -8311,7 +8301,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
           )}
         </div>
       </div>
-      <AdminCard title="Invite people" desc="Share one link. People pick their role when they open it, and enter the code if it’s on." unsaved={V || codesChanged}>
+      <AdminCard title="Invite people" desc="One link for everyone. They pick a role and enter its code." unsaved={V || codesChanged}>
         <div>
           <div className="text-xs font-medium text-gray-400 mb-1.5">Session link</div>
           <CopyField value={sessionUrl(e.id)} openable />
@@ -8325,7 +8315,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
               <CodeSwitch on={testerReq} onChange={setTesterReq} label="Testers need a code" />
             </div>
             <div>
-              <div className="text-[11px] text-gray-500 mb-1">{testerReq ? "Access code" : "Code off: they just pick their name"}</div>
+              <div className="text-[11px] text-gray-500 mb-1">{testerReq ? "Access code" : "Code off"}</div>
               {testerReq && <CopyField value={String(e.tester_code || "")} label="Copy" />}
             </div>
             <div>
@@ -8407,7 +8397,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
               <CodeSwitch on={devReq} onChange={setDevReq} label="Developers need a code" />
             </div>
             <div>
-              <div className="text-[11px] text-gray-500 mb-1">{devReq ? "Access code" : "Code off: they just pick their name"}</div>
+              <div className="text-[11px] text-gray-500 mb-1">{devReq ? "Access code" : "Code off"}</div>
               {devReq && <CopyField value={String(e.developer_code || "")} label="Copy" />}
             </div>
             <div>
@@ -8483,13 +8473,13 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
           </div>
         </div>
         <div className="text-[11px] text-gray-500 leading-relaxed">
-          Names with no results yet can be removed with ×; anyone who has logged results stays, so their work isn’t lost. If you switch a code back on, anyone who signed in while it was off is asked for it on their next visit.
+          Names without results can be removed with ×.
         </div>
         {tabGroups.length > 0 && (
           <div className="border-t border-gray-800 pt-4">
             <div className="text-xs font-medium text-gray-400 mb-0.5">Tester tabs</div>
             <div className="text-[11px] text-gray-500 mb-2 leading-relaxed">
-              Who runs each set of tests. Their set becomes their Suggested list, and their progress counts just those tests. Saves straight away.
+              Each person's set becomes their Suggested list.
             </div>
             <div className="border border-gray-800 rounded-sm divide-y divide-gray-800">
               {tabGroups.map((g) => {
@@ -8522,7 +8512,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
           </div>
         )}
       </AdminCard>
-      <AdminCard title="Reports" desc="Live, read-only views of every result. Changes here save straight away.">
+      <AdminCard title="Reports" desc="Live, read-only views of every result.">
         <ReportLinkSection session={e} />
       </AdminCard>
       <AdminCard title="Test cases" unsaved={sheetUrlChanged}>
@@ -8540,7 +8530,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
                 <div className={`text-[11px] mt-1 ${sheetUrlBad ? "text-red-400" : "text-gray-500"}`}>
                   {sheetUrlBad
                     ? "Paste the full link, starting with https://"
-                    : "Testers and developers get an “Open Google Sheet” link in the Focus tests window. Filled in automatically when you import from a link."}
+                    : "Filled in when you import from a link."}
                 </div>
               </div>
         <div>
@@ -8552,8 +8542,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
                   <RefreshCw className="w-3.5 h-3.5" /> Upload updated sheet
                 </button>
                 <div className="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
-                  Updates wording, adds new tests and tabs, and hides tests removed from the sheet. Existing results are
-                  kept. You'll see a summary before anything changes.
+                  Updates tests from the sheet. Results are kept. You'll review changes first.
                 </div>
                 {removedTests.length > 0 && (
                   <details className="group mt-2 border border-gray-800 rounded-sm">
@@ -8588,7 +8577,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
           />
         )}
       </AdminCard>
-      <AdminCard title="Tester guide" desc="What testers see when they open the session. Changes here save straight away.">
+      <AdminCard title="Tester guide">
         <ReadmeEditor session={e} />
         <SampleFilesManager session={e} />
       </AdminCard>
@@ -8635,8 +8624,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
                   className={`w-full px-3 py-2 text-sm font-mono bg-gray-950 border text-gray-100 placeholder-gray-500 rounded-sm focus:outline-none focus:border-emerald-500 ${s.trim() ? "border-emerald-800" : "border-gray-800"}`}
                 />
                 <div className="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
-                  Default for both portals. Testers and developers can still override this in their own Options,
-                  their overrides take precedence.
+                  Default for everyone. People can change it in their own Options.
                 </div>
               </div>
         <PreviewSetting session={e} />
@@ -8650,7 +8638,7 @@ function SessionEditor({ session: e, onSaved: a, progress = null }) {
       {removeTarget && (
         <ConfirmDialog
           title={`Remove ${removeTarget.name}?`}
-          message={`${removeTarget.name} will be taken off this session’s ${removeTarget.field === "testers" ? "tester" : "developer"} list. They haven’t logged anything yet, so nothing is lost, and they can add their name again from the sign-in page if needed.`}
+          message={`${removeTarget.name} will be taken off this session’s ${removeTarget.field === "testers" ? "tester" : "developer"} list. They haven’t logged anything yet.`}
           confirmLabel="Remove"
           danger={true}
           onConfirm={removePerson}
@@ -8714,7 +8702,7 @@ function PreviewSetting({ session }) {
         <div className="flex-1 min-w-0">
           <div className="text-sm text-gray-100">Mobile preview panel</div>
           <div className="text-[11px] text-gray-500 leading-relaxed">
-            Clicking a path chip also shows that page at phone size beside the test, on desktop. The page still opens in a new tab. Saves straight away.
+            Shows path chip pages at phone size beside the test.
           </div>
         </div>
         <CodeSwitch on={on} onChange={(v) => !busy && save(v)} label="Mobile preview panel" />
@@ -8727,7 +8715,7 @@ function PreviewSetting({ session }) {
         </summary>
         <div className="px-3 pb-3 pt-1 space-y-2 text-xs text-gray-400 leading-relaxed">
           <p>
-            Browsers block a site’s login when that site is shown inside another one, so testers can get stuck at the sign-in page in the panel. The site under test can allow it:
+            Browsers block logins inside another site. The test site can allow it:
           </p>
           <p>
             <span className="text-gray-200 font-medium">The change (test site only):</span> set its login (session) cookie to{" "}
@@ -9061,7 +9049,7 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
         </div>
       </header>
       <main className="max-w-3xl mx-auto px-8 py-10 space-y-5">
-        <AdminCard title="Session name" desc="What everyone sees at the top of the session.">
+        <AdminCard title="Session name">
           <input
             type="text"
             value={a}
@@ -9073,13 +9061,12 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
         </AdminCard>
         <AdminCard
           title="Test cases"
-          desc="Drop your test plan file, or import it from a Google Sheets link."
           action={
             <button
               type="button"
               onClick={F}
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-medium border transition-colors ${M ? "bg-emerald-950/50 border-emerald-700 text-emerald-200" : "bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700 hover:text-emerald-200 hover:border-emerald-700"}`}
-              title="Copy a prompt for Claude or ChatGPT that writes a test plan spreadsheet (.xlsx) this app can import"
+              title="Copy an AI prompt that writes a test plan"
             >
               {M ? (
                 <Fragment>
@@ -9125,7 +9112,7 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
               <div className="text-sm">
                 <div className="text-gray-400">Drop files here or click to choose</div>
                 <div className="text-xs text-gray-500 mt-1">
-                  A CSV, several CSVs, or a whole Google Sheet downloaded as .xlsx (every tab is read)
+                  CSV or .xlsx (every tab is read)
                 </div>
               </div>
             )}
@@ -9164,7 +9151,7 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
                   {Q.filter((P) => P.include).length} of {Q.filter((P) => !P.skipped).length} tab
                   {Q.filter((P) => !P.skipped).length === 1 ? "" : "s"} included
                 </span>
-                <span className="text-gray-500">Tab name is used as the Module when there's no Module column</span>
+                <span className="text-gray-500">Tab name becomes the Module if there's no Module column</span>
               </div>
               {Q.map((P) => {
                 let X = !!P.readmeText && P === Q.find((N) => N.readmeText);
@@ -9230,14 +9217,14 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
           )}
           </div>
         </AdminCard>
-        <AdminCard title="People and access" desc="Who's testing, who's fixing, and the codes they enter to get in.">
+        <AdminCard title="People and access">
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
             Testers{" "}
             {c.length > 0 && <span className="normal-case font-normal text-gray-500">({c.length})</span>}
           </label>
           <div className="text-[11px] text-gray-500 mb-2">
-            Auto-filled from the CSV's tester column. Add or remove as needed.
+            From the sheet's Tester column.
           </div>
           <NameChipList items={c} onRemove={(P) => p(c.filter((X, ve) => ve !== P))} />
           <div className="flex gap-2 mt-2">
@@ -9279,9 +9266,6 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
             Developers{" "}
             {h.length > 0 && <span className="normal-case font-normal text-gray-500">({h.length})</span>}
           </label>
-          <div className="text-[11px] text-gray-500 mb-2">
-            People who'll receive the dev report. Each can mark items done independently.
-          </div>
           <NameChipList items={h} onRemove={(P) => b(h.filter((X, ve) => ve !== P))} />
           <div className="flex gap-2 mt-2">
             <input
@@ -9322,7 +9306,7 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
           <CodeField label="Developer access code" value={k} onChange={C} onRegen={() => C(randomCode())} required={devCodeReq} onRequiredChange={setDevCodeReq} />
         </div>
         </AdminCard>
-        <AdminCard title="Optional extras" desc="You can change these later in the session's settings.">
+        <AdminCard title="Optional extras" desc="You can change these later.">
         <SampleFilesPicker files={sampleFiles} setFiles={setSampleFiles} />
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
@@ -9341,19 +9325,14 @@ function CreateSessionWizard({ onCancel: e, onCreated: t }) {
           <div className="text-[11px] text-gray-500 mt-1.5 leading-relaxed">
             {m ? (
               <Fragment>
-                Path chips like <span className="font-mono text-gray-400">/escalations</span> will become
-                clickable links to{" "}
+                <span className="font-mono text-gray-400">/escalations</span> opens{" "}
                 <span className="text-emerald-400 font-mono break-all">
                   {m.trim().replace(/\/+$/, "")}/escalations
                 </span>
-                . Testers and developers can override this in their own Options.
               </Fragment>
             ) : (
               <Fragment>
-                Leave blank to fall back to{" "}
-                <span className="font-mono text-gray-500">https://localhost:3000</span>. Path chips like{" "}
-                <span className="font-mono text-gray-400">/escalations</span> become clickable links to that
-                prefix. Testers and developers can override in their own Options.
+                Blank uses <span className="font-mono text-gray-500">https://localhost:3000</span>.
               </Fragment>
             )}
           </div>
@@ -9443,7 +9422,7 @@ function NameSuggestions({ suggestions: e, hiddenCount: t, onAdd: a, onHide: r, 
                 <button
                   onClick={() => r(s)}
                   className="px-1.5 text-gray-600 hover:text-red-400 hover:bg-gray-800 border-l border-gray-700 inline-flex items-center"
-                  title="Hide this suggestion (won't show again on new sessions)"
+                  title="Hide this suggestion"
                   aria-label={`Hide ${s} from suggestions`}
                 >
                   <X className="w-3 h-3" />
@@ -9488,7 +9467,7 @@ function CodeField({ label: e, value: t, onChange: a, onRegen: r, required: q = 
       </div>
       {!q ? (
         <div className="px-3 py-2 bg-gray-900 border border-dashed border-gray-700 text-gray-500 text-xs text-center rounded-sm leading-[1.75rem]">
-          No code needed, they just pick their name
+          No code needed
         </div>
       ) : (
       <div className="flex gap-2">
@@ -9536,8 +9515,7 @@ function SessionCreatedScreen({ session: e, onDone: t }) {
           <div>
             <h2 className="text-lg font-bold text-gray-100">Session ready</h2>
             <p className="text-xs text-gray-500">
-              One link covers everyone, recipients pick their role on arrival and enter the matching code
-              below.
+              One link for everyone. They pick a role and enter its code.
             </p>
           </div>
         </div>
@@ -9791,8 +9769,7 @@ function DesktopOnlyNotice({ onContinueAnyway: e }) {
         <div className="text-xs text-emerald-400 mb-2">UAT Collaborator</div>
         <h2 className="text-lg font-bold text-gray-100 mb-2">Best on desktop</h2>
         <p className="text-sm text-gray-400 leading-relaxed">
-          This portal is built for larger screens, running through steps, reviewing screenshots, and
-          switching between cases needs the sidebar visible alongside the detail pane.
+          This works best on a larger screen.
         </p>
         <p className="text-xs text-gray-500 mt-4">
           Open this same link on a laptop or desktop browser to continue.
@@ -10030,7 +10007,7 @@ function OnePageSignIn({ session, sessionId, onEnter, initialRole = null }) {
                   </button>
                 </div>
                 {addErr && <div className="mt-1.5 text-xs text-red-300">{addErr}</div>}
-                <div className="mt-1.5 text-[11px] text-gray-500">Use the name your team knows you by. It’s added to this session’s list.</div>
+                <div className="mt-1.5 text-[11px] text-gray-500">Use the name your team knows you by.</div>
               </div>
             </div>
           </div>
@@ -10598,7 +10575,7 @@ function OtherFindingsView({ other, sessionId, me, role, modules = [], phone = f
           className={`${inp} resize-y`}
           rows={2}
           value={r.details || ""}
-          placeholder="What happened, and what you expected. Paste screenshots here too."
+          placeholder="What happened? Paste screenshots here too."
           onChange={(ev) => other.update(r.id, { details: prettyArrows(ev.target.value) })}
           onPaste={(ev) => {
             let files = Array.from(ev.clipboardData?.files || []).filter((f) => /^image\//.test(f.type));
@@ -10699,7 +10676,7 @@ function OtherFindingsView({ other, sessionId, me, role, modules = [], phone = f
         <div className="flex-1 min-w-0">
           <h2 className="text-lg font-semibold text-gray-100">Other findings</h2>
           <div className="text-xs text-gray-500">
-            Anything the tests didn’t cover: something you can’t find, something confusing, a bug outside the steps, or an idea.
+            Anything the tests didn’t cover.
             {role !== "view" && <span className="ml-2 inline-flex align-middle"><SaveIndicator saving={other.saving} /></span>}
           </div>
         </div>
@@ -12123,8 +12100,8 @@ function SidebarFooter({ name, role, onSettings, grouped, onToggleGrouped, onCol
         className="flex-shrink-0 text-[10.5px] font-semibold px-1.5 py-px rounded-sm border border-gray-700 text-gray-100"
         title={
           role === "Tester"
-            ? "You’re in the tester portal: record results for your tests"
-            : "You’re in the developer portal: review results and mark fixes"
+            ? "Tester portal"
+            : "Developer portal"
         }
       >
         {role}
@@ -12256,7 +12233,7 @@ function TesterSidebar({
         {upd && (
           <span
             className="flex-shrink-0 text-gray-400"
-            title="Steps or expected results changed in the sheet since you last worked on this test"
+            title="Changed in the sheet since your last edit"
           >
             <Pencil className="w-3.5 h-3.5" />
           </span>
@@ -12267,14 +12244,14 @@ function TesterSidebar({
           </span>
         )}
         {ue && (
-          <span className="flex-shrink-0 text-sky-400" title="A dev marked this fixed after your last edit, re-test when you can.">
+          <span className="flex-shrink-0 text-sky-400" title="Fixed, ready to retest">
             <RefreshCw className="w-4 h-4" />
           </span>
         )}
         {pend && (
           <span
             className="flex-shrink-0 text-gray-500"
-            title="A developer has fixed this, but it isn’t on the test site yet. No need to re-test for now."
+            title="Fixed, not on the test site yet"
           >
             <Clock className="w-3.5 h-3.5" />
           </span>
@@ -12493,7 +12470,7 @@ function TesterSidebar({
       {W && (
         <ConfirmDialog
           title="Switch user?"
-          message="You'll be returned to the role picker and signed out. Your saved progress for this session isn't affected."
+          message="Your progress is kept."
           confirmLabel="Switch"
           onConfirm={() => {
             V(false);
@@ -12505,7 +12482,7 @@ function TesterSidebar({
       {F && (
         <ConfirmDialog
           title="Reset all your inputs?"
-          message="Every status, severity, note, observation, step check, recording, and screenshot you've logged in this session will be permanently deleted. This action cannot be undone."
+          message="Everything you've logged in this session will be deleted. This can't be undone."
           confirmLabel="Reset everything"
           danger={true}
           onConfirm={() => {
@@ -13119,7 +13096,7 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
       {confirmDel && (
         <ConfirmDialog
           title="Delete this message?"
-          message="It’s removed for everyone. A “Message deleted” line stays in its place."
+          message="It’s removed for everyone."
           confirmLabel="Delete"
           danger
           onConfirm={async () => {
@@ -13575,8 +13552,7 @@ function TesterTestDetail({
             {sheetUpdateUnseen(c, p) && (
               <div className="mb-4">
                 <Callout tone="info" icon={AlertTriangle}>
-                  Steps updated from the sheet on {new Date(c.content_updated_at).toLocaleDateString()}. Ticks on reworded
-                  lines were cleared, so please re-check them. This note goes away once you make a change.
+                  Steps updated from the sheet on {new Date(c.content_updated_at).toLocaleDateString()}. Re-check the cleared ticks.
                 </Callout>
               </div>
             )}
@@ -13736,9 +13712,7 @@ function TesterTestDetail({
                   )}
                   {!ro && (
                     <div className="mt-1.5 text-xs text-gray-500 leading-relaxed">
-                      Upload your recording to Google Drive, set sharing to{" "}
-                      <span className="font-medium text-gray-300">“Anyone with the link”</span>, then paste the share link here.
-                      Loom, YouTube and Vimeo links also work.
+                      Share as <span className="font-medium text-gray-300">“Anyone with the link”</span>. Drive, Loom, YouTube and Vimeo work.
                     </div>
                   )}
                   <RecordingList
@@ -15765,7 +15739,7 @@ function DevSidebar({
             <button
               onClick={() => setBatchOpen(true)}
               className="flex-shrink-0 h-7 px-2.5 rounded-sm bg-sky-600 text-white font-medium hover:bg-sky-500 whitespace-nowrap"
-              title="Tick the fixes that made it onto the test site so testers are asked to retest them"
+              title="Send fixes for retest"
             >
               Mark
             </button>
@@ -15801,7 +15775,7 @@ function DevSidebar({
       {M && (
         <ConfirmDialog
           title="Switch user?"
-          message="You'll be returned to the role picker and signed out. Your saved progress for this session isn't affected."
+          message="Your progress is kept."
           confirmLabel="Switch"
           onConfirm={() => {
             W(false);
@@ -15813,7 +15787,7 @@ function DevSidebar({
       {V && (
         <ConfirmDialog
           title="Reset all your inputs?"
-          message="Every In Progress / Fixed mark and note you've made in this session will be permanently deleted. This action cannot be undone."
+          message="All your In progress and Fixed marks and notes will be deleted. This can't be undone."
           confirmLabel="Reset everything"
           danger={true}
           onConfirm={() => {
@@ -15847,7 +15821,7 @@ function MarkRetestReadyModal({ tests: e, onClose: t, onConfirm: a }) {
         <div className="px-5 py-4 border-b border-gray-800 flex items-start gap-3">
           <div className="flex-1">
             <div className="text-base font-bold text-gray-100">Mark retest ready</div>
-            <div className="text-xs text-gray-500 mt-0.5">Untick any fixes that didn't make it into this deploy. Testers will be asked to re-test the rest.</div>
+            <div className="text-xs text-gray-500 mt-0.5">Untick fixes that aren't on the test site yet.</div>
           </div>
           <button onClick={t} className="text-gray-500 hover:text-gray-200" title="Close">
             <X className="w-4 h-4" />
@@ -16093,7 +16067,7 @@ function ImportedDataSection({ testCases, parsed = false, heading = "What this s
       {!defaultOpen && (
       <div className="text-sm text-gray-200">
           {rows.length - none.length} of {rows.length} shown
-          {none.length > 0 && !defaultOpen && <span className="text-gray-400"> · {none.length} missing because the sheet didn’t include them</span>}
+          {none.length > 0 && !defaultOpen && <span className="text-gray-400"> · {none.length} missing</span>}
         </div>
       )}
       {/* With the list always shown (About panel), the "Missing: …" line and the toggle would just repeat it. */}
@@ -16131,7 +16105,7 @@ function ImportedDataSection({ testCases, parsed = false, heading = "What this s
           {none.length > 0 && (
             <div>
               <div className="text-xs font-medium text-gray-400 mb-0.5">Missing · {none.length}</div>
-              <div className="text-xs text-gray-500 mb-1.5">The sheet didn’t include these columns, so they don’t appear in this session.</div>
+              <div className="text-xs text-gray-500 mb-1.5">Not in the sheet.</div>
               <div className="border border-gray-800 rounded-sm divide-y divide-gray-800">
                 {none.map((r2) => (
                   <div key={r2.key} className="flex items-center gap-2.5 px-3 py-2 text-sm">
@@ -16293,7 +16267,7 @@ function SettingsModal({
                 <button
                   onClick={r}
                   className="text-[11px] text-gray-500 hover:text-gray-300"
-                  title="Discard your override and follow the session's default"
+                  title="Use the session default"
                 >
                   Reset to session default
                 </button>
@@ -16474,7 +16448,7 @@ function ScreenshotDropzone({ disabled: e, isUploading: t, onFiles: a }) {
         <Fragment>
           <div className="text-sm text-gray-300">Click, drag, or paste screenshots</div>
           <div className="text-[10px] text-gray-500 mt-0.5">
-            Tip: paste with Ctrl/Cmd+V anywhere on this page · max 10 MB per file
+            Or paste anywhere · max 10 MB
           </div>
         </Fragment>
       )}
@@ -16819,7 +16793,7 @@ function ScreenshotLightbox({
                       S(null);
                     }}
                     className="px-2 py-1 max-sm:h-10 max-sm:justify-center max-sm:text-[13px] text-[11px] rounded-sm bg-gray-950 border border-gray-800 text-gray-300 hover:bg-gray-700 hover:text-red-300 inline-flex items-center gap-1 flex-shrink-0"
-                    title="Remove all arrows, circles and text on this screenshot"
+                    title="Clear all drawings"
                   >
                     <Trash2 className="w-3 h-3 max-sm:w-4 max-sm:h-4" /> Clear
                   </button>
@@ -17124,15 +17098,15 @@ function ScreenshotLightbox({
               {r && (
                 <span className="max-sm:hidden text-sm text-gray-300 text-center min-w-0">
                   {h === "arrow"
-                    ? "Drag on the image to draw arrows. Add as many as you like, then click Done or press Esc."
+                    ? "Drag to draw arrows. Esc when done."
                     : h === "circle"
-                      ? "Drag across an area to circle it. Add as many as you like, then click Done or press Esc."
+                      ? "Drag to circle an area. Esc when done."
                       : h === "text"
-                        ? "Click where the label should go and type. Enter to finish, Shift+Enter for a new line."
+                        ? "Click to place text. Enter to finish."
                       : _
-                        ? "Drag the handles to reshape, drag the outline to move, Delete to remove."
+                        ? "Drag to move or reshape. Delete to remove."
                         : d.length > 0
-                          ? "Click a mark to select it. Double-click text to edit. Press Esc to close."
+                          ? "Click a mark to select it. Esc to close."
                           : 'Pick "Add arrow", "Add circle" or "Add text", then use it on the image.'}
                 </span>
               )}
@@ -17317,8 +17291,7 @@ function RecordingPlayer({ recordings: e, startIdx: t = 0, onClose: a }) {
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-8 text-center">
                 <div className="text-sm text-gray-300">This link can't be embedded in the app.</div>
                 <div className="text-xs text-gray-500">
-                  Loom, YouTube, Google Drive, Vimeo, and direct video files play here. Anything else opens
-                  externally.
+                  Loom, YouTube, Drive, Vimeo and video files play here.
                 </div>
                 <a
                   href={l.url}
@@ -17563,7 +17536,7 @@ function DevTestDetail({
                 </div>
                 {waitingRetest && (
                   <Callout tone="retest" icon={Clock} title={`Waiting for ${tn || "the tester"} to retest`}>
-                    <div className="text-xs opacity-80">Any tester setting Fail, Blocked or Needs review again will clear your Fixed mark.</div>
+                    <div className="text-xs opacity-80">A new Fail, Blocked or Needs review clears your Fixed mark.</div>
                   </Callout>
                 )}
                 {passedAfter && (
@@ -17595,16 +17568,16 @@ function DevTestDetail({
                   </div>
                   <div className="mt-1.5 text-xs text-gray-500">
                     {myMark === "in_progress"
-                      ? "You’re working on it. Testers can see who’s on it."
+                      ? "Testers can see you’re on it."
                       : myMark === "fixed"
-                        ? "Fixed, but not on the test site yet. Testers aren’t asked to retest."
+                        ? "Not on the test site yet."
                         : myMark === "ready"
                           ? "On the test site. Testers are asked to retest."
                           : "Not marked yet."}
                   </div>
                 </div>
                 <div>
-                  <SectionLabel hint="visible to testers and other devs · @ to ping someone">Note</SectionLabel>
+                  <SectionLabel hint="@ to ping someone">Note</SectionLabel>
                   <MentionTextarea
                     value={_}
                     onChange={(C) => {
