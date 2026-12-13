@@ -13043,9 +13043,9 @@ function DiscussionThread({ session, testCaseId, myName, myRole, aboutTester = n
                   {m.edited_at && <span className="ml-1 text-[11px] text-gray-500">(edited)</span>}
                 </div>
               )}
-              </div>
-              </div>
               {tools}
+              </div>
+              </div>
             </div>
           );
         })}
